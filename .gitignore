@@ -6,6 +6,8 @@
 .env
 .env.*
 !.env.example
+!**/.env.example
+password.txt
 
 # Python virtual environments
 .venv/
@@ -40,3 +42,18 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Generated browser-test output
+/.next/
+/.next-e2e*/
+/out/
+/build/
+/node_modules/
+/playwright-report/
+/test-results/
+**/.next/
+**/.next-e2e*/
+**/node_modules/
+**/playwright-report/
+**/test-results/
+*.tsbuildinfo

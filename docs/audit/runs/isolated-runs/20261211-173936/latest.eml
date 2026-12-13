@@ -1,0 +1,32 @@
+﻿Subject: Verify your ARVES email address
+From: ARVES <arves@example.test>
+To: workspace-other-127d7d1d11@example.com
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============2519398248597156766=="
+
+--===============2519398248597156766==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Welcome to ARVES. Confirm your email address within 1440 minutes:
+
+http://localhost:3004/verify-email?token=[REDACTED]
+8D4oyuuanCv7pB4Yeo-PbNCg7zxw7m
+
+If you did not create this account, you can ignore this email.
+
+--===============2519398248597156766==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><h2>Verify your ARVES email address</h2><p>Confirm your email add=
+ress to activate your ARVES Requirements Engineer account.</p><p><a href=3D"h=
+ttp://localhost:3004/verify-email?token=[REDACTED]
+D4oyuuanCv7pB4Yeo-PbNCg7zxw7m">Verify email address</a></p><p>This secure lin=
+k expires in 1440 minutes. If you did not create this account, you can ignore=
+ this email.</p></body></html>
+
+--===============2519398248597156766==--
+

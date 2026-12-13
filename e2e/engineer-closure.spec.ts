@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test';
+import { signupAndVerify, loginEngineer } from './browser-fixtures';
+
+test('STEP09 create project with a persisted pending invitation', async ({ page }) => {
+  test.setTimeout(90000);
+  await loginEngineer(page, await signupAndVerify(page));
+  await page.getByRole('link', { name: 'Create New Project', exact: true }).click();
+  const email = `step09-${Date.now()}@example.com`;
+  await page.getByLabel(/^Project name/i).fill('Step Nine Collaboration');
+  await page.getByRole('checkbox').check();
+  await page.getByLabel('Client email address').fill(email);
+  const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/invitations'));
+  await page.getByRole('button', { name: 'Create project & invite', exact: true }).click();
+  const issued = await response;
+  expect(issued.status()).toBe(201);
+  const invitation = await issued.json();
+  expect(invitation.delivery_status).toBe('accepted');
+  await expect(page).toHaveURL(url => url.pathname === '/dashboard/projects/' + invitation.project_id);
+  await page.reload();
+  const metric = (name: string) => page.getByRole('article').filter({ has: page.getByText(name, {exact:true}) });
+  await expect(metric('Pending Invitations')).toContainText('1');
+  await expect(metric('Project Members')).toContainText('1');
+  await page.getByRole('tab', {name:'Members & Invitations'}).click();
+  await expect(page.getByText(email, {exact:true})).toBeVisible();
+  await expect(page.getByText('Status: pending')).toBeVisible();
+  await page.getByRole('button', {name:'Edit project', exact:true}).click();
+  await expect(page.getByLabel(/^Project name/)).toHaveValue('Step Nine Collaboration');
+  await page.getByLabel('Status', {exact:true}).selectOption('completed');
+  await page.getByRole('button', {name:'Save changes'}).click();
+  await page.getByLabel('Search projects').fill('Step Nine');
+  await page.getByLabel('Filter projects by status').selectOption('active');
+  await expect(page.getByText('No matching projects yet.')).toBeVisible();
+  await page.getByLabel('Filter projects by status').selectOption('completed');
+  await page.getByRole('button', {name:'Open Step Nine Collaboration'}).click();
+  await expect(page).toHaveURL(url => url.pathname === '/dashboard/projects/' + invitation.project_id);
+});
+
+test('STEP09 SMTP rejection keeps the created project and resend recovers', async ({ page }) => {
+  test.setTimeout(150000);
+  await loginEngineer(page, await signupAndVerify(page));
+  await page.getByRole('link', { name: 'Create New Project', exact: true }).click();
+  await page.getByLabel(/^Project name/i).fill('Delivery recovery');
+  await page.getByRole('checkbox').check();
+  await page.getByLabel('Client email address').fill(`step09-reject-once-${Date.now()}@example.com`);
+  const created = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/invitations'));
+  await page.getByRole('button', {name:'Create project & invite', exact:true}).click();
+  const invitation = await (await created).json();
+  expect(invitation.delivery_status).toBe('failed');
+  await expect(page.getByText('Project and invitation created, but email submission failed. Use Resend below.')).toBeVisible();
+  await expect(page.getByText('Email: failed')).toBeVisible();
+  // Observe the real resend cooldown rather than disabling it.
+  await new Promise(resolve => setTimeout(resolve, Math.max(0, Date.parse(invitation.last_sent_at) + 61000 - Date.now())));
+  const resent = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/resend'));
+  await page.getByRole('button', {name:'Resend', exact:true}).click();
+  const replacement = await (await resent).json();
+  expect(replacement.id).toBe(invitation.id);
+  expect(replacement.project_id).toBe(invitation.project_id);
+  await page.reload();
+  await expect(page.getByText('Email: accepted')).toBeVisible();
+});
