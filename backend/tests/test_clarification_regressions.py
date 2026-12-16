@@ -7,11 +7,14 @@ import unittest
 import urllib.error
 import urllib.request
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
+from app.models.clarification import ClarificationEvent
+from app.models.client_submission_review_event import ClientSubmissionReviewEvent
 from app.models.project_membership import ProjectMembership
 from app.models.user import CLIENT, User
 
@@ -105,10 +108,17 @@ class ClarificationRegressionTests(unittest.TestCase):
         self.assertEqual(status, 200); self.assertEqual(reopened["status"], "OPEN")
         status, answered_again = self._request("POST", f"/api/projects/{self.project_id}/clarifications/{clarification_id}/responses", {"response_text": "Weekly reporting is sufficient."}, self.client_token)
         self.assertEqual(status, 200); self.assertEqual(len(answered_again["responses"]), 2); self.assertGreaterEqual(len(answered_again["history"]), 4)
+        with Session(self.engine) as db:
+            tie_timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+            db.query(ClientSubmissionReviewEvent).filter(ClientSubmissionReviewEvent.project_id == uuid.UUID(self.project_id)).update({"created_at": tie_timestamp})
+            db.query(ClarificationEvent).filter(ClarificationEvent.project_id == uuid.UUID(self.project_id)).update({"created_at": tie_timestamp})
+            db.commit()
         status, engineer_activity = self._request("GET", f"/api/projects/{self.project_id}/activity", token=self.engineer_token)
         self.assertEqual(status, 200); self.assertIn("RESPONSE_SUBMITTED", [item["event_type"] for item in engineer_activity])
+        self.assertEqual([(item["created_at"], item["id"]) for item in engineer_activity], sorted((item["created_at"], item["id"]) for item in engineer_activity))
         status, client_activity = self._request("GET", f"/api/projects/{self.project_id}/activity", token=self.client_token)
         self.assertEqual(status, 200); self.assertIn("REOPENED", [item["event_type"] for item in client_activity])
+        self.assertEqual([(item["created_at"], item["id"]) for item in client_activity], sorted((item["created_at"], item["id"]) for item in client_activity))
         self.assertIn(self._request("GET", f"/api/projects/{self.project_id}/activity", token=self.other_client_token)[0], (403, 404))
 
     def test_invalid_transition_and_cross_client_access_are_rejected(self):

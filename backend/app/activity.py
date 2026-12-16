@@ -48,17 +48,20 @@ def _authorized_project(db: Session, project_id: uuid.UUID, user: User) -> None:
 
 
 @router.get("/projects/{project_id}/activity", response_model=list[ProjectActivityView])
-def project_activity(project_id: uuid.UUID, event_type: str | None = Query(default=None, max_length=40), limit: int = Query(default=50, ge=1, le=100), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def project_activity(project_id: uuid.UUID, event_type: str | None = Query(default=None, max_length=40), limit: int | None = Query(default=None, ge=1, le=100), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     _authorized_project(db, project_id, user)
     submission_filter = []
     clarification_filter = []
     if user.role == CLIENT:
         submission_filter.append(ClientSubmission.client_user_id == user.id)
         clarification_filter.append(Clarification.client_user_id == user.id)
-    submission_rows = db.execute(select(ClientSubmissionReviewEvent, User.full_name).join(User, User.id == ClientSubmissionReviewEvent.actor_id).join(ClientSubmission, ClientSubmission.id == ClientSubmissionReviewEvent.submission_id).where(ClientSubmissionReviewEvent.project_id == project_id, *submission_filter)).all()
-    clarification_rows = db.execute(select(ClarificationEvent, User.full_name).join(User, User.id == ClarificationEvent.actor_id).join(Clarification, Clarification.id == ClarificationEvent.clarification_id).where(ClarificationEvent.project_id == project_id, *clarification_filter)).all()
+    submission_rows = db.execute(select(ClientSubmissionReviewEvent, User.full_name).join(User, User.id == ClientSubmissionReviewEvent.actor_id).join(ClientSubmission, ClientSubmission.id == ClientSubmissionReviewEvent.submission_id).where(ClientSubmissionReviewEvent.project_id == project_id, *submission_filter).order_by(ClientSubmissionReviewEvent.created_at.asc(), ClientSubmissionReviewEvent.id.asc())).all()
+    clarification_rows = db.execute(select(ClarificationEvent, User.full_name).join(User, User.id == ClarificationEvent.actor_id).join(Clarification, Clarification.id == ClarificationEvent.clarification_id).where(ClarificationEvent.project_id == project_id, *clarification_filter).order_by(ClarificationEvent.created_at.asc(), ClarificationEvent.id.asc())).all()
     activities = [ProjectActivityView(id=event.id, project_id=event.project_id, event_type=_submission_event_type(event.new_status), actor_id=event.actor_id, actor_name=actor_name, submission_id=event.submission_id, created_at=event.created_at, description=_description(_submission_event_type(event.new_status), event.new_status)) for event, actor_name in submission_rows]
     activities.extend(ProjectActivityView(id=event.id, project_id=event.project_id, event_type=event.event_type, actor_id=event.actor_id, actor_name=actor_name, clarification_id=event.clarification_id, created_at=event.created_at, description=_description(event.event_type, event.new_status)) for event, actor_name in clarification_rows)
     if event_type:
         activities = [item for item in activities if item.event_type == event_type]
-    return sorted(activities, key=lambda item: (item.created_at, item.id), reverse=True)[:limit]
+    # The UI renders this list top-to-bottom, so the API contract is oldest first.
+    # UUID is a deterministic tie-breaker for events written in the same timestamp.
+    ordered = sorted(activities, key=lambda item: (item.created_at, item.id))
+    return ordered if limit is None else ordered[:limit]
