@@ -125,5 +125,6 @@ class ClarificationRegressionTests(unittest.TestCase):
         status, clarification = self._request("POST", f"/api/projects/{self.project_id}/client-submissions/{self.submission_id}/clarifications/", {"question": "Please clarify the constraint."}, self.engineer_token)
         self.assertEqual(status, 201); cid = clarification["id"]
         self.assertEqual(self._request("PATCH", f"/api/projects/{self.project_id}/clarifications/{cid}/resolve", token=self.engineer_token)[0], 409)
-        self.assertIn(self._request("GET", f"/api/projects/{self.project_id}/clarifications/{cid}", token=self.other_client_token)[0], (403, 404))
+        unauthorized_status, unauthorized_body = self._request("GET", f"/api/projects/{self.project_id}/clarifications/{cid}", token=self.other_client_token)
+        self.assertEqual(unauthorized_status, 404); self.assertEqual(unauthorized_body["detail"], "Clarification not found")
         self.assertIn(self._request("POST", f"/api/projects/{self.project_id}/clarifications/{cid}/responses", {"response_text": "not allowed"}, self.other_client_token)[0], (403, 404))

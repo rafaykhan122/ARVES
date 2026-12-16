@@ -12,7 +12,7 @@ from app.models.clarification import Clarification, ClarificationEvent, Clarific
 from app.models.project import Project
 from app.models.user import CLIENT, REQUIREMENTS_ENGINEER, User
 from app.schemas.clarification import ClarificationCreate, ClarificationEventView, ClarificationReopen, ClarificationResponseCreate, ClarificationResponseView, ClarificationStatus, ClarificationView
-from app.services.client_submission_service import get_client_membership
+from app.services.client_submission_service import ClientSubmissionNotFoundError, get_client_membership
 from app.services.clarification_service import ClarificationConflictError, ClarificationNotFoundError, create_clarification, get_authorized_clarification, get_submitted_submission, list_clarifications, reopen_clarification, resolve_clarification, submit_response
 
 
@@ -40,7 +40,7 @@ def _client_can_access(db: Session, project_id: uuid.UUID, submission_id: uuid.U
     try:
         get_client_membership(db, project_id, client.id)
         get_submitted_submission(db, project_id, submission_id)
-    except (ClarificationNotFoundError, ClarificationConflictError) as error:
+    except (ClientSubmissionNotFoundError, ClarificationNotFoundError, ClarificationConflictError) as error:
         raise HTTPException(status_code=404, detail="Clarification not found") from error
 
 
