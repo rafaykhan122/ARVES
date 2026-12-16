@@ -65,6 +65,24 @@ Windows due an access-denied filesystem lock; it was left untouched rather
 than changing permissions or terminating a process. It contains no source or
 user files and remains classified as generated/local.
 
+## Final audit-artifact cleanup (2026-12-13)
+
+Inspected and removed verified redundant/generated artifacts:
+
+- Root `audit.zip`: 25 duplicate screenshots plus two sensitive Switch Profile
+  screenshots containing account metadata; no unique required evidence retained.
+- `docs/audit/runs/login-module.zip`: duplicate archive; its report and 32
+  screenshot entries were already represented by the expanded `login-module/`
+  evidence folder.
+- `docs/audit/runs/isolated-runs/`: 168 temporary logs, errors, email captures,
+  and generated run outputs with no active references.
+- Root `playwright-report/` and `test-results/`: reproducible generated output;
+  current evidence was preserved under `docs/audit/runs/complete-cleanup-20261212/`.
+
+Retained audit reports, screenshots, phase checklists, architecture documents,
+requirements documentation, and unresolved-issue evidence. Future disposable
+isolated-run output is ignored by Git via `audit/isolated-runs/`.
+
 ## Counts
 
 - 51 frontend source files migrated into `src/`.
