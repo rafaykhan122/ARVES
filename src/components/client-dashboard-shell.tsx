@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, dashboardApi, logoutApi } from '@/app/dashboard/api';
 import { saveAuthenticatedAccount } from '@/app/dashboard/account-store';
 import type { DashboardNotification, UserProfile } from '@/app/dashboard/dashboard-types';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 type NavIconName = 'overview' | 'projects' | 'notifications' | 'profile';
 type NavItem = { label: string; href: string; icon: NavIconName };
@@ -74,6 +75,11 @@ export default function ClientDashboardShell({ children }: { children: React.Rea
     document.addEventListener('mousedown', closeMenus); document.addEventListener('keydown', closeOnEscape);
     return () => { document.removeEventListener('mousedown', closeMenus); document.removeEventListener('keydown', closeOnEscape); };
   }, []);
+
+  useCollaborationPolling(async () => {
+    const count = await dashboardApi<{ unread_count: number }>('/api/notifications/unread-count');
+    setUnreadCount(count.unread_count);
+  }, { enabled: Boolean(user), dependencyKey: user?.user_id || '', intervalMs: 10000 });
 
   useEffect(() => {
     function refreshUnread() { dashboardApi<{ unread_count: number }>('/api/notifications/unread-count').then((value) => setUnreadCount(value.unread_count)).catch(() => undefined); }

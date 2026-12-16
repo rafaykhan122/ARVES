@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Resource, card, root, type Project } from '../../resources';
+import ClientRequirementsIntake from '../../client-requirements-intake';
+import ClientClarifications from '../../client-clarifications';
+import ProjectActivityPanel from '../../../../dashboard/project-activity-panel';
 
 export default function Details() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -26,6 +29,9 @@ export default function Details() {
               </div>
             </article>
             <nav aria-label="Project breadcrumb" className="rounded-xl border border-white/[0.08] bg-white/[0.035] px-5 py-4 text-sm text-slate-400"><Link className="font-semibold text-blue-300 hover:text-blue-200" href={root + '/projects'}>My Projects</Link><span className="mx-2 text-slate-600">/</span><span className="break-words text-slate-300">{p.name}</span></nav>
+            <ClientRequirementsIntake projectId={p.id} />
+            <ClientClarifications projectId={p.id} />
+            <ProjectActivityPanel projectId={p.id} clientView />
           </div>
         )}
       </Resource>

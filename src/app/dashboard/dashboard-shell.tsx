@@ -9,6 +9,7 @@ import ArvesMark from '@/components/arves-mark';
 import { ApiError, dashboardApi, logoutApi } from './api';
 import { saveAuthenticatedAccount } from './account-store';
 import type { DashboardNotification, UserProfile } from './dashboard-types';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 const navigationGroups = [
   { label: 'WORKSPACE', items: [{ label: 'Overview', href: '/dashboard', icon: 'overview' }, { label: 'My Projects', href: '/dashboard/projects', icon: 'projects' }, { label: 'Create New Project', href: '/dashboard/projects/new', icon: 'create' }, { label: 'Requirements', href: '/dashboard/requirements', icon: 'requirements' }] },
@@ -90,6 +91,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     window.addEventListener('arves-user-updated', handleUserUpdate);
     return () => window.removeEventListener('arves-user-updated', handleUserUpdate);
   }, []);
+
+  useCollaborationPolling(async () => {
+    const count = await dashboardApi<{ unread_count: number }>('/api/notifications/unread-count');
+    setUnreadCount(count.unread_count);
+  }, { enabled: Boolean(user), dependencyKey: user?.user_id || '', intervalMs: 10000 });
 
   useEffect(() => {
     let cancelled = false;
