@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import ThemeToggle from '@/components/theme-toggle';
 import ArvesMark from '@/components/arves-mark';
-import { ApiError, dashboardApi, logoutApi } from './api';
+import { ApiError, clearSessionAccessToken, dashboardApi, logoutApi } from './api';
 import { saveAuthenticatedAccount } from './account-store';
 import type { DashboardNotification, UserProfile } from './dashboard-types';
 import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
@@ -60,7 +60,7 @@ function getActiveNavigationHref(pathname: string) {
 }
 
 function clearSessionAndRedirect(router: ReturnType<typeof useRouter>) {
-  sessionStorage.removeItem('access_token');
+  clearSessionAccessToken();
   router.replace('/login');
 }
 

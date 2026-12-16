@@ -4,9 +4,10 @@ import { apiBase } from '@/lib/api-base';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { workspaceFor } from '@/components/role-routing';
 import { useRouter } from 'next/navigation';
-import { ApiError, dashboardApi } from '../api';
+import { ApiError, clearSessionAccessToken, dashboardApi, setSessionAccessToken } from '../api';
 import { readSavedAccounts, saveAuthenticatedAccount, type SavedAccount } from '../account-store';
 import type { UserProfile } from '../dashboard-types';
+import { tabSessionHeaders } from '@/lib/tab-session';
 
 type LoginResponse = UserProfile & { access_token: string; token_type: string };
 
@@ -36,7 +37,7 @@ export default function SwitchProfilePage() {
         setAccounts(readSavedAccounts());
       } catch (requestError) {
         if (!cancelled && requestError instanceof ApiError && (requestError.status === 401 || requestError.status === 403)) {
-          sessionStorage.removeItem('access_token');
+          clearSessionAccessToken();
           router.replace('/login');
         } else if (!cancelled) setError('We could not load the accounts available on this device.');
       } finally {
@@ -64,10 +65,10 @@ export default function SwitchProfilePage() {
     setSwitching(true);
     setError('');
     try {
-      const response = await fetch(`${apiBase()}/api/auth/login`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: selectedAccount.email, password, remember_me: false }) });
+      const response = await fetch(`${apiBase()}/api/auth/login`, { method: 'POST', credentials: 'include', headers: tabSessionHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ email: selectedAccount.email, password, remember_me: false }) });
       const responseBody = await response.json().catch(() => null) as Partial<LoginResponse> | null;
       if (response.status === 200 && typeof responseBody?.access_token === 'string' && typeof responseBody.user_id === 'string' && typeof responseBody.full_name === 'string' && typeof responseBody.email === 'string' && typeof responseBody.role === 'string') {
-        sessionStorage.setItem('access_token', responseBody.access_token);
+        setSessionAccessToken(responseBody.access_token);
         saveAuthenticatedAccount({ user_id: responseBody.user_id, full_name: responseBody.full_name, email: responseBody.email, role: responseBody.role });
         setPassword('');
         router.replace(workspaceFor(responseBody.role));

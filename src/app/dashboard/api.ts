@@ -1,4 +1,5 @@
 import { apiBase } from '@/lib/api-base';
+import { tabSessionHeaders } from '@/lib/tab-session';
 export class ApiError extends Error {
   status: number;
 
@@ -9,19 +10,32 @@ export class ApiError extends Error {
 }
 
 let refreshInFlight: Promise<string | null> | null = null;
+let authGeneration = 0;
+
+export function setSessionAccessToken(token: string) {
+  authGeneration += 1;
+  sessionStorage.setItem('access_token', token);
+}
+
+export function clearSessionAccessToken() {
+  authGeneration += 1;
+  sessionStorage.removeItem('access_token');
+}
 
 async function performRefreshAccessToken(): Promise<string | null> {
+  const generationAtStart = authGeneration;
   try {
     const response = await fetch(`${apiBase()}/api/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: tabSessionHeaders({ 'Content-Type': 'application/json' }),
     });
     if (!response.ok && ![401, 403].includes(response.status)) throw new ApiError(response.status, 'Authentication service unavailable');
     if (!response.ok) return null;
     const body = await response.json().catch(() => null) as { access_token?: unknown } | null;
     if (typeof body?.access_token !== 'string' || !body.access_token) return null;
-    sessionStorage.setItem('access_token', body.access_token);
+    if (generationAtStart !== authGeneration) return sessionStorage.getItem('access_token');
+    setSessionAccessToken(body.access_token);
     return body.access_token;
   } catch (error) {
     if (error instanceof ApiError) throw error;
@@ -41,7 +55,7 @@ export async function dashboardApi<T>(path: string, options: Omit<RequestInit, '
   if (!token) token = await refreshAccessToken();
   if (!token) throw new ApiError(401, 'Authentication required');
   const { body, headers: initialHeaders, ...requestOptions } = options;
-  const headers = new Headers(initialHeaders);
+  const headers = tabSessionHeaders(initialHeaders);
   headers.set('Authorization', `Bearer ${token}`);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
   const response = await fetch(`${apiBase()}${path}`, {
@@ -73,7 +87,7 @@ export async function dashboardApi<T>(path: string, options: Omit<RequestInit, '
 }
 
 export async function logoutApi(): Promise<void> {
-  const response = await fetch(`${apiBase()}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+  const response = await fetch(`${apiBase()}/api/auth/logout`, { method: 'POST', credentials: 'include', headers: tabSessionHeaders() });
   if (!response.ok) throw new ApiError(response.status, 'Sign out failed. Please retry.');
-  sessionStorage.removeItem('access_token');
+  clearSessionAccessToken();
 }

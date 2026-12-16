@@ -1,11 +1,12 @@
 
 import logging
 import os
+import re
 import threading
 import time
 import uuid
 
-from fastapi import Cookie, FastAPI, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi import FastAPI, Depends, Header, HTTPException, Query, Request, Response, status
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
@@ -126,6 +127,12 @@ def _allowed_origins() -> list[str]:
 
 def _cookie_secure() -> bool:
     return os.getenv("COOKIE_SECURE", "false").lower() == "true"
+
+
+def _refresh_cookie_name(tab_id: str | None) -> str:
+    if tab_id and re.fullmatch(r"[A-Za-z0-9_-]{1,100}", tab_id):
+        return f"arves_refresh_{tab_id}"
+    return "arves_refresh"
 
 
 def _validate_cookie_origin(origin: str | None) -> None:
@@ -256,6 +263,7 @@ def login(
     login_data: LoginRequest,
     response: Response,
     request: Request,
+    tab_id: str | None = Header(default=None, alias="X-Arves-Tab-Id"),
     db: Session = Depends(get_db)
 ):
     if not _rate_limit(f"login:{_client_key(request)}:{str(login_data.email).lower()}", 10, 300):
@@ -263,7 +271,7 @@ def login(
     try:
         user, access_token = authenticate_user(db, login_data)
         refresh_token, max_age = create_refresh_session(db, user, login_data.remember_me)
-        response.set_cookie("arves_refresh", refresh_token, httponly=True, secure=_cookie_secure(), samesite="lax", max_age=max_age if login_data.remember_me else None, path="/api/auth")
+        response.set_cookie(_refresh_cookie_name(tab_id), refresh_token, httponly=True, secure=_cookie_secure(), samesite="lax", max_age=max_age if login_data.remember_me else None, path="/api/auth")
 
         return LoginResponse(
             access_token=access_token,
@@ -307,26 +315,28 @@ def login(
 
 
 @app.post("/api/auth/refresh", response_model=LoginResponse, status_code=status.HTTP_200_OK)
-def refresh_session(response: Response, request: Request, origin: str | None = Header(default=None), refresh_token: str | None = Cookie(default=None, alias="arves_refresh"), db: Session = Depends(get_db)):
+def refresh_session(response: Response, request: Request, origin: str | None = Header(default=None), tab_id: str | None = Header(default=None, alias="X-Arves-Tab-Id"), db: Session = Depends(get_db)):
     _validate_cookie_origin(origin)
     if not _rate_limit(f"refresh:{_client_key(request)}", 30, 60):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many authentication attempts")
+    refresh_token = request.cookies.get(_refresh_cookie_name(tab_id))
     if not refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
     try:
         user, new_token, max_age, remember_me = rotate_refresh_session(db, refresh_token)
-        response.set_cookie("arves_refresh", new_token, httponly=True, secure=_cookie_secure(), samesite="lax", max_age=max_age if remember_me else None, path="/api/auth")
+        response.set_cookie(_refresh_cookie_name(tab_id), new_token, httponly=True, secure=_cookie_secure(), samesite="lax", max_age=max_age if remember_me else None, path="/api/auth")
         return LoginResponse(access_token=create_access_token(str(user.id)), token_type="bearer", user_id=str(user.id), full_name=user.full_name, email=user.email, role=user.role)
     except (InvalidAccessTokenError, InactiveAccountError):
-        response.delete_cookie("arves_refresh", path="/api/auth")
+        response.delete_cookie(_refresh_cookie_name(tab_id), path="/api/auth")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required") from None
 
 
 @app.post("/api/auth/logout", response_model=AuthMessageResponse, status_code=status.HTTP_200_OK)
-def logout(response: Response, origin: str | None = Header(default=None), refresh_token: str | None = Cookie(default=None, alias="arves_refresh"), db: Session = Depends(get_db)):
+def logout(response: Response, request: Request, origin: str | None = Header(default=None), tab_id: str | None = Header(default=None, alias="X-Arves-Tab-Id"), db: Session = Depends(get_db)):
     _validate_cookie_origin(origin)
+    refresh_token = request.cookies.get(_refresh_cookie_name(tab_id))
     revoke_refresh_session(db, refresh_token)
-    response.delete_cookie("arves_refresh", path="/api/auth")
+    response.delete_cookie(_refresh_cookie_name(tab_id), path="/api/auth")
     return AuthMessageResponse(message="Logged out successfully")
 
 

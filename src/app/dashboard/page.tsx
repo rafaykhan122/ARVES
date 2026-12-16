@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import DashboardOverview from './dashboard-overview';
-import { ApiError, dashboardApi } from './api';
+import { ApiError, clearSessionAccessToken, dashboardApi } from './api';
 import type { DashboardSummary, UserProfile } from './dashboard-types';
 
 function getTimeGreeting() {
@@ -41,7 +41,7 @@ export default function DashboardPage() {
       } catch (requestError) {
         if (!cancelled) {
           if (requestError instanceof ApiError && (requestError.status === 401 || requestError.status === 403)) {
-            sessionStorage.removeItem('access_token');
+            clearSessionAccessToken();
             router.replace('/login');
           } else setError('We could not load your workspace. Please try again.');
         }

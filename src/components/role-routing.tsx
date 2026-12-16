@@ -1,7 +1,7 @@
 'use client';
 import { ReactNode, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ApiError, dashboardApi } from '@/app/dashboard/api';
+import { ApiError, clearSessionAccessToken, dashboardApi } from '@/app/dashboard/api';
 
 export function workspaceFor(role: unknown) {
   if (role === 'CLIENT') return '/client/dashboard';
@@ -29,7 +29,7 @@ export function SessionEntry({ children, mode }: { children?: ReactNode; mode: '
       } catch (e) {
         if (!current) return;
         if (e instanceof ApiError && [401, 403].includes(e.status)) {
-          sessionStorage.removeItem('access_token');
+          clearSessionAccessToken();
           if (mode === 'root') router.replace('/get-started'); else setAllowed(true);
         } else setError('Session verification unavailable. Please try again.');
       }

@@ -8,6 +8,8 @@ import { FormEvent, useState } from 'react';
 import ThemeToggle from '@/components/theme-toggle';
 import ArvesMark from '@/components/arves-mark';
 import { saveAuthenticatedAccount } from '../dashboard/account-store';
+import { tabSessionHeaders } from '@/lib/tab-session';
+import { setSessionAccessToken } from '../dashboard/api';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,7 +50,7 @@ function LoginPageForm() {
     try {
       const response = await fetch(`${apiBase()}/api/auth/login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: tabSessionHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           email: email.trim(),
           password,
@@ -66,7 +68,7 @@ function LoginPageForm() {
           return;
         }
 
-        sessionStorage.setItem('access_token', responseBody.access_token);
+        setSessionAccessToken(responseBody.access_token);
         if (typeof responseBody.user_id === 'string' && typeof responseBody.full_name === 'string' && typeof responseBody.email === 'string' && typeof responseBody.role === 'string') {
           saveAuthenticatedAccount({ user_id: responseBody.user_id, full_name: responseBody.full_name, email: responseBody.email, role: responseBody.role });
         }
