@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.client_projects import router as client_projects_router
+from app.client_submissions import router as client_submissions_router
+from app.clarifications import router as clarifications_router
+from app.activity import router as activity_router
 from app.database import engine, get_db
 from app.invitation_acceptance import router as invitation_acceptance_router
 from app.core.dependencies import get_current_user
@@ -157,6 +160,9 @@ app = FastAPI(
 
 app.include_router(invitation_acceptance_router)
 app.include_router(client_projects_router)
+app.include_router(client_submissions_router)
+app.include_router(clarifications_router)
+app.include_router(activity_router)
 
 app.add_middleware(
     CORSMiddleware,

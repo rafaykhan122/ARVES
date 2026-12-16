@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.password_reset import PasswordResetToken
     from app.models.email_verification import EmailVerificationToken
     from app.models.project_membership import ProjectMembership
+    from app.models.client_submission import ClientSubmission
 
 
 REQUIREMENTS_ENGINEER = "REQUIREMENTS_ENGINEER"
@@ -107,6 +108,9 @@ class User(Base):
     )
     project_memberships: Mapped[list["ProjectMembership"]] = relationship(
         "ProjectMembership", back_populates="user", cascade="all, delete-orphan"
+    )
+    client_submissions: Mapped[list["ClientSubmission"]] = relationship(
+        "ClientSubmission", back_populates="client", cascade="all, delete-orphan"
     )
 
     @validates("role")
