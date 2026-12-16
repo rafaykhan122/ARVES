@@ -27,6 +27,7 @@ from app.services.client_submission_service import (
     get_submission_for_client,
     list_project_submissions,
     list_review_history,
+    open_submission_for_review,
     submit_draft,
     update_draft,
 )
@@ -185,8 +186,26 @@ def update_client_submission_status(
     db: Session = Depends(get_db),
 ):
     try:
-        row = get_engineer_submission(db, project_id, submission_id)
+        row = get_engineer_submission(db, project_id, submission_id, for_update=True)
         submission = change_review_status(db, row, data.status, current_user.id)
+        return _response(db, submission, row[1], row[2])
+    except ClientSubmissionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ClientSubmissionConflictError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+
+@router.post("/projects/{project_id}/client-submissions/{submission_id}/open", response_model=ClientSubmissionResponse)
+def open_client_submission(
+    project_id: uuid.UUID,
+    submission_id: uuid.UUID,
+    current_user: User = Depends(require_requirements_engineer),
+    _project: Project = Depends(get_owned_project_for_engineer),
+    db: Session = Depends(get_db),
+):
+    try:
+        row = get_engineer_submission(db, project_id, submission_id, for_update=True)
+        submission = open_submission_for_review(db, row, current_user.id)
         return _response(db, submission, row[1], row[2])
     except ClientSubmissionNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

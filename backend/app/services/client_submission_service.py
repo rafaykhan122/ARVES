@@ -167,11 +167,23 @@ def list_project_submissions(
     return list(db.execute(statement.offset(offset).limit(limit)).all()), count
 
 
-def get_engineer_submission(db: Session, project_id: uuid.UUID, submission_id: uuid.UUID) -> tuple[ClientSubmission, str, str]:
-    row = db.execute(_submission_query().where(ClientSubmission.project_id == project_id, ClientSubmission.id == submission_id)).one_or_none()
+def get_engineer_submission(db: Session, project_id: uuid.UUID, submission_id: uuid.UUID, *, for_update: bool = False) -> tuple[ClientSubmission, str, str]:
+    statement = _submission_query().where(ClientSubmission.project_id == project_id, ClientSubmission.id == submission_id)
+    if for_update:
+        statement = statement.with_for_update()
+    row = db.execute(statement).one_or_none()
     if not row:
         raise ClientSubmissionNotFoundError("Submission not found")
     return row
+
+
+def open_submission_for_review(db: Session, row: tuple[ClientSubmission, str, str], actor_id: uuid.UUID) -> ClientSubmission:
+    submission, _client_name, _client_email = row
+    if submission.status in {"UNDER_REVIEW", "REVIEWED"}:
+        return submission
+    if submission.status != "SUBMITTED":
+        raise ClientSubmissionConflictError("Only submitted intakes can be opened for review")
+    return change_review_status(db, row, "UNDER_REVIEW", actor_id)
 
 
 def change_review_status(db: Session, row: tuple[ClientSubmission, str, str], status: str, actor_id: uuid.UUID) -> ClientSubmission:
