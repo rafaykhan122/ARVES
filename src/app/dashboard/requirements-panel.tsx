@@ -3,6 +3,7 @@ import { projectRequirements } from './project-requirements';
 
 import { FormEvent, useEffect, useState } from 'react';
 import { ApiError, dashboardApi } from './api';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 type RequirementType = 'functional' | 'non_functional' | 'business_rule' | 'constraint';
 type RequirementPriority = 'low' | 'medium' | 'high' | 'critical';
@@ -172,6 +173,18 @@ export default function RequirementsPanel({ isOpen, onClose, onAuthFailure, page
     setRequirementsError('');
     setFilters((current) => ({ ...current }));
   }
+
+  async function pollRequirements() {
+    if (!isOpen || !selectedProjectId) return;
+    const params = new URLSearchParams();
+    if (filters.type) params.set('requirement_type', filters.type);
+    if (filters.priority) params.set('priority', filters.priority);
+    if (filters.status) params.set('status', filters.status);
+    params.set('page_size', '100');
+    try { setRequirements(await projectRequirements<Requirement>(selectedProjectId, params)); }
+    catch (requestError) { if (isAuthError(requestError)) onAuthFailure(); }
+  }
+  useCollaborationPolling(() => pollRequirements(), { enabled: isOpen && Boolean(selectedProjectId), dependencyKey: `${isOpen}:${selectedProjectId}:${filters.type}:${filters.priority}:${filters.status}`, intervalMs: 8000 });
 
   function resetFilters() {
     setSearch('');

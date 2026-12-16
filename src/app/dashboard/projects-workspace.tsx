@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import ProjectForm from './project-form';
 import { ApiError, clearSessionAccessToken, dashboardApi } from './api';
 import type { Project, ProjectStatus } from './dashboard-types';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 function statusLabel(status: ProjectStatus) { return status === 'on_hold' ? 'On hold' : status.charAt(0).toUpperCase() + status.slice(1); }
 function formatDate(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Date unavailable' : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(date); }
@@ -63,6 +64,7 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
     const timer = window.setTimeout(() => { void loadProjects(); }, 0);
     return () => window.clearTimeout(timer);
   }, [createOnly, loadProjects]);
+  useCollaborationPolling(() => loadProjects(), { enabled: !createOnly, dependencyKey: String(createOnly), intervalMs: 8000 });
 
   async function saveProject(value: { name: string; description: string | null; status: ProjectStatus }) {
     setActionError('');

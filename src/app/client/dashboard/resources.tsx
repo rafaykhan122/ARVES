@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { dashboardApi, ApiError } from '../../dashboard/api';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 export const root = '/client/dashboard';
 export const card =
@@ -29,26 +30,18 @@ export function Resource<T>({
     error?: string;
   }>();
   const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let current = true;
-    dashboardApi<T>(path)
-      .then((data) => {
-        if (current) setResult({ path, data });
-      })
-      .catch((e) => {
-        if (current)
-          setResult({
-            path,
-            error:
-              e instanceof ApiError && e.status === 404
-                ? 'Project unavailable.'
-                : 'Unable to load workspace data.',
-          });
-      });
-    return () => {
-      current = false;
-    };
-  }, [path, attempt]);
+  const requestId = useRef(0);
+  async function load(background = false) {
+    const current = ++requestId.current;
+    try {
+      const data = await dashboardApi<T>(path);
+      if (current === requestId.current) setResult({ path, data });
+    } catch (e) {
+      if (current === requestId.current && (!background || !result?.data)) setResult({ path, error: e instanceof ApiError && e.status === 404 ? 'Project unavailable.' : 'Unable to load workspace data.' });
+    }
+  }
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [path, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useCollaborationPolling(() => load(true), { dependencyKey: path, intervalMs: 8000 });
   if (result?.path !== path) return <p role="status">Loading…</p>;
   if (result.error)
     return (
