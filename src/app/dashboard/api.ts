@@ -57,12 +57,13 @@ export async function dashboardApi<T>(path: string, options: Omit<RequestInit, '
   const { body, headers: initialHeaders, ...requestOptions } = options;
   const headers = tabSessionHeaders(initialHeaders);
   headers.set('Authorization', `Bearer ${token}`);
-  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers.set('Content-Type', 'application/json');
   const response = await fetch(`${apiBase()}${path}`, {
     ...requestOptions,
     headers,
     credentials: 'include',
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined ? {} : { body: isFormData ? body as FormData : JSON.stringify(body) }),
   });
   const method = (requestOptions.method || 'GET').toUpperCase();
   if (response.status === 401 && ['GET', 'HEAD', 'OPTIONS'].includes(method)) {

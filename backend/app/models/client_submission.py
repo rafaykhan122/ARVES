@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.project import Project
     from app.models.user import User
     from app.models.client_submission_review_event import ClientSubmissionReviewEvent
+    from app.models.client_submission_document import ClientSubmissionDocument
 
 
 class ClientSubmission(Base):
@@ -44,4 +45,7 @@ class ClientSubmission(Base):
     client: Mapped["User"] = relationship("User", back_populates="client_submissions")
     review_events: Mapped[list["ClientSubmissionReviewEvent"]] = relationship(
         "ClientSubmissionReviewEvent", back_populates="submission", cascade="all, delete-orphan"
+    )
+    documents: Mapped[list["ClientSubmissionDocument"]] = relationship(
+        "ClientSubmissionDocument", back_populates="submission", cascade="all, delete-orphan"
     )

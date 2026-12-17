@@ -1,19 +1,23 @@
 import uuid
+import os
+from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.authorization import get_owned_project_for_engineer, require_client, require_requirements_engineer
 from app.core.dependencies import get_current_user
 from app.database import get_db
 from app.models.client_submission import ClientSubmission
+from app.models.client_submission_document import ClientSubmissionDocument
 from app.models.project import Project
 from app.models.user import CLIENT, REQUIREMENTS_ENGINEER, User
 from app.schemas.client_submission import (
     ClientSubmissionResponse,
     ClientSubmissionReviewEventResponse,
+    ClientSubmissionDocumentResponse,
     ClientSubmissionStatusUpdate,
     ClientSubmissionUpdate,
 )
@@ -31,6 +35,7 @@ from app.services.client_submission_service import (
     submit_draft,
     update_draft,
 )
+from app.services.document_extraction_service import DocumentProcessingError, MAX_DOCUMENTS, extract_text, analyze_intake_text, validate_upload
 
 
 router = APIRouter(prefix="/api")
@@ -61,6 +66,7 @@ def _response(db: Session, submission, client_name: str, client_email: str) -> C
         updated_at=submission.updated_at,
         submitted_at=submission.submitted_at,
         review_history=history,
+        documents=[ClientSubmissionDocumentResponse.model_validate(document) for document in db.scalars(select(ClientSubmissionDocument).where(ClientSubmissionDocument.submission_id == submission.id).order_by(ClientSubmissionDocument.created_at.asc(), ClientSubmissionDocument.id.asc())).all()],
     )
 
 
@@ -174,6 +180,61 @@ def submit_client_submission(
         raise HTTPException(status_code=404, detail=str(error)) from error
     except ClientSubmissionConflictError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.post("/projects/{project_id}/client-submissions/{submission_id}/documents", response_model=ClientSubmissionDocumentResponse, status_code=status.HTTP_201_CREATED)
+def upload_client_submission_document(
+    project_id: uuid.UUID,
+    submission_id: uuid.UUID,
+    document: UploadFile = File(...),
+    user: User = Depends(require_client),
+    db: Session = Depends(get_db),
+):
+    try:
+        submission = get_submission_for_client(db, project_id, submission_id, user.id)
+        if submission.status != "DRAFT":
+            raise ClientSubmissionConflictError("Only draft intakes can receive documents")
+        count = int(db.scalar(select(func.count(ClientSubmissionDocument.id)).where(ClientSubmissionDocument.submission_id == submission.id)) or 0)
+        if count >= MAX_DOCUMENTS:
+            raise ClientSubmissionConflictError(f"You can upload up to {MAX_DOCUMENTS} documents for an intake")
+        payload = document.file.read()
+        suffix = validate_upload(document.filename, document.content_type, payload)
+        extracted_text = extract_text(payload, suffix)
+        extracted_fields, missing_fields, extraction_status = analyze_intake_text(extracted_text)
+        root = Path(os.getenv("ARVES_DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[1] / "storage"))).resolve()
+        stored_name = f"{uuid.uuid4().hex}{suffix}"
+        target = root / str(project_id) / str(submission.id) / stored_name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
+        row = ClientSubmissionDocument(submission_id=submission.id, project_id=project_id, client_user_id=user.id, original_filename=Path(document.filename or "document").name[:255], stored_filename=str(target.relative_to(root)), content_type=document.content_type or "application/octet-stream", file_size=len(payload), extraction_status=extraction_status, extracted_text=extracted_text, extracted_fields=extracted_fields, missing_fields=missing_fields)
+        db.add(row); db.commit(); db.refresh(row)
+        return row
+    except (DocumentProcessingError, ClientSubmissionNotFoundError, ClientSubmissionConflictError) as error:
+        raise HTTPException(status_code=422 if isinstance(error, DocumentProcessingError) else 404 if isinstance(error, ClientSubmissionNotFoundError) else 409, detail=str(error)) from error
+
+
+@router.delete("/projects/{project_id}/client-submissions/{submission_id}/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_client_submission_document(
+    project_id: uuid.UUID,
+    submission_id: uuid.UUID,
+    document_id: uuid.UUID,
+    user: User = Depends(require_client),
+    db: Session = Depends(get_db),
+):
+    try:
+        submission = get_submission_for_client(db, project_id, submission_id, user.id)
+        if submission.status != "DRAFT":
+            raise HTTPException(status_code=409, detail="Only draft intake documents can be removed")
+        row = db.scalar(select(ClientSubmissionDocument).where(ClientSubmissionDocument.id == document_id, ClientSubmissionDocument.submission_id == submission.id, ClientSubmissionDocument.client_user_id == user.id))
+        if not row:
+            raise HTTPException(status_code=404, detail="Document not found")
+        root = Path(os.getenv("ARVES_DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[1] / "storage"))).resolve()
+        target = (root / row.stored_filename).resolve()
+        if target.is_relative_to(root) and target.exists():
+            target.unlink()
+        db.delete(row); db.commit()
+    except ClientSubmissionNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
 
 
 @router.patch("/projects/{project_id}/client-submissions/{submission_id}/status", response_model=ClientSubmissionResponse)

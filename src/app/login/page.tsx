@@ -126,34 +126,29 @@ function LoginPageForm() {
           <div className="relative z-10">
             <div className="mb-9 flex items-center gap-3 login-reveal">
               <ArvesMark className="h-11 w-11" />
-              <span className="text-sm font-bold tracking-[0.12em] text-slate-100">ARVES PLATFORM</span>
+              <span className="text-sm font-bold tracking-[0.12em] text-slate-100">ARVES</span>
             </div>
 
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-blue-300 login-reveal login-reveal-delay-1">Build with confidence</p>
+            <div className="login-promo-copy lg:pt-[22px]">
             <h2 className="max-w-md text-[2.35rem] font-bold leading-[1.1] tracking-[-0.035em] text-slate-50 sm:text-[2.65rem]">
-              <span className="lg:block lg:whitespace-nowrap"><span className="arves-word-reveal" style={{ animationDelay: '150ms' }}>Turn</span>{' '}<span className="arves-word-reveal" style={{ animationDelay: '480ms' }}>ideas</span>{' '}<span className="arves-word-reveal" style={{ animationDelay: '810ms' }}>into</span></span>{' '}
-              <span className="lg:block lg:whitespace-nowrap"><span className="arves-word-reveal" style={{ animationDelay: '1140ms' }}>validated</span>{' '}<span className="arves-word-reveal" style={{ animationDelay: '1470ms' }}>software.</span></span>
+              <span className="lg:block lg:whitespace-nowrap">Better requirements.</span>{' '}
+              <span className="lg:block lg:whitespace-nowrap">Better software.</span>
             </h2>
-            <p className="login-promo-description mt-6 max-w-md text-[0.95rem] leading-7 text-slate-300 login-reveal login-reveal-delay-2">A focused workspace for generating, reviewing, and validating software with the help of AI.</p>
+            <p className="login-promo-description mt-6 max-w-md text-[0.95rem] leading-7 text-slate-300 login-reveal login-reveal-delay-2">Capture, clarify, and validate requirements together.</p>
+            </div>
           </div>
 
-          <p className="login-promo-footer relative z-10 mt-12 text-sm text-slate-300 login-reveal login-reveal-delay-1">Secure workspace access for your project team.</p>
         </aside>
 
         <section className="border-slate-200/80 bg-white/95 p-8 sm:p-10 lg:border-l lg:px-12 lg:py-10 xl:px-14 xl:py-12">
           <div className="mx-auto w-full max-w-[480px]">
             <header className="mb-7">
-              <p className="welcome-words mb-3 text-left text-xs font-bold leading-5 uppercase tracking-[0.16em] text-blue-700" aria-label="Welcome back">
-                <span className="welcome-word welcome-word-first">Welcome</span>
-                <span className="welcome-word welcome-word-second">Back</span>
-              </p>
-              <h1 className="text-[2.2rem] font-bold leading-[1.05] tracking-[-0.035em] text-slate-950 login-reveal login-reveal-delay-2 sm:text-[2.5rem]">Sign in to your workspace</h1>
-              <p className="mt-4 max-w-md text-[0.95rem] leading-6 text-slate-700 login-reveal login-reveal-delay-3">Access the AI-Assisted Software Generation and Validation System.</p>
+              <h1 className="text-[2.2rem] font-bold leading-[1.05] tracking-[-0.035em] text-slate-950 login-reveal login-reveal-delay-2 sm:text-[2.5rem]">Welcome back</h1>
             </header>
 
             <form className="space-y-5" noValidate onSubmit={handleSubmit}>
               <div className="login-reveal login-reveal-delay-4">
-                <label className="mb-2.5 block text-sm font-semibold text-slate-800" htmlFor="email">Email Address</label>
+                <label className="mb-2.5 block text-sm font-semibold text-slate-800" htmlFor="email">Email address</label>
                 <input
                   aria-describedby={errors.email ? 'email-error' : undefined}
                   aria-invalid={Boolean(errors.email)}
@@ -172,7 +167,7 @@ function LoginPageForm() {
               <div className="login-reveal login-reveal-delay-5">
                 <div className="mb-2.5 flex items-center justify-between gap-4">
                   <label className="block text-sm font-semibold text-slate-800" htmlFor="password">Password</label>
-                  <Link className="link-underline text-sm font-medium text-blue-700 transition-colors hover:text-blue-900" href="/forgot-password">Forgot Password?</Link>
+                  <Link className="link-underline text-sm font-medium text-blue-700 transition-colors hover:text-blue-900" href="/forgot-password">Forgot password?</Link>
                 </div>
                 <div className="relative">
                   <input
@@ -200,7 +195,7 @@ function LoginPageForm() {
               </label>
 
               {submitMessage && <div className={`login-error flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm ${submitMessageType === 'success' ? 'login-success' : ''}`} role="alert" aria-live="polite"><svg aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></svg><span>{submitMessage}{verificationRecovery && <Link className="mt-2 block font-bold underline" href="/check-email">Resend verification email</Link>}</span></div>}
-              <button aria-disabled={isSubmitting} className="w-full rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white shadow-[0_8px_18px_-14px_rgba(30,64,175,0.65)] transition-colors hover:bg-blue-800 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-2 login-reveal login-reveal-delay-7 disabled:cursor-not-allowed disabled:opacity-70" disabled={isSubmitting} type="submit">{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
+              <button aria-busy={isSubmitting} className="w-full rounded-lg bg-blue-700 px-4 py-3 text-sm font-bold text-white shadow-[0_8px_18px_-14px_rgba(30,64,175,0.65)] transition-colors hover:bg-blue-800 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-2 login-reveal login-reveal-delay-7 disabled:cursor-not-allowed disabled:opacity-70" disabled={isSubmitting} type="submit">{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
             </form>
 
             <p className="mt-6 text-center text-sm text-slate-500">

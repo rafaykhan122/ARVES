@@ -54,7 +54,7 @@ def test_registration_atomic_replay_and_existing_client(owner):
     email = f"client-{uuid.uuid4().hex}@example.com"
     project, invitation_id, proof = invite(auth, email)
     status, info = request_api("POST", "/api/invitations/inspect", proof)
-    assert status == 200 and set(info) == {"project_name", "recipient_email", "expires_at", "role"}
+    assert status == 200 and set(info) == {"project_id", "project_name", "recipient_email", "expires_at", "role"}
     assert info["recipient_email"] == email and info["role"] == "CLIENT"
     registration = dict(proof, full_name="Invited Client", password=password)
     for key in ("role", "email", "project_id"):

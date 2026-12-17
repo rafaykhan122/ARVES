@@ -53,6 +53,20 @@ class ClientSubmissionReviewEventResponse(BaseModel):
     created_at: datetime
 
 
+class ClientSubmissionDocumentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    original_filename: str
+    content_type: str
+    file_size: int
+    extraction_status: str
+    extraction_error: str | None
+    extracted_fields: dict[str, str]
+    missing_fields: list[str]
+    created_at: datetime
+
+
 class ClientSubmissionResponse(ClientSubmissionFields):
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,6 +80,7 @@ class ClientSubmissionResponse(ClientSubmissionFields):
     updated_at: datetime
     submitted_at: datetime | None
     review_history: list["ClientSubmissionReviewEventResponse"] = Field(default_factory=list)
+    documents: list["ClientSubmissionDocumentResponse"] = Field(default_factory=list)
 
 
 class ClientSubmissionStatusUpdate(BaseModel):

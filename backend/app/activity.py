@@ -60,6 +60,7 @@ def project_activity(project_id: uuid.UUID, event_type: str | None = Query(defau
     activities = [ProjectActivityView(id=event.id, project_id=event.project_id, event_type=_submission_event_type(event.new_status), actor_id=event.actor_id, actor_name=actor_name, submission_id=event.submission_id, created_at=event.created_at, description=_description(_submission_event_type(event.new_status), event.new_status)) for event, actor_name in submission_rows]
     activities.extend(ProjectActivityView(id=event.id, project_id=event.project_id, event_type=event.event_type, actor_id=event.actor_id, actor_name=actor_name, clarification_id=event.clarification_id, created_at=event.created_at, description=_description(event.event_type, event.new_status)) for event, actor_name in clarification_rows)
     if event_type:
+        event_type = {"SUBMITTED": "CLIENT_INTAKE_SUBMITTED", "UNDER_REVIEW": "SUBMISSION_UNDER_REVIEW", "REVIEWED": "SUBMISSION_REVIEWED"}.get(event_type, event_type)
         activities = [item for item in activities if item.event_type == event_type]
     # The UI renders this list top-to-bottom, so the API contract is oldest first.
     # UUID is a deterministic tie-breaker for events written in the same timestamp.
