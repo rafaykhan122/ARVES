@@ -24,6 +24,7 @@ export default function ProjectWorkspacePage() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search);
   }, [invitationFailed]);
   useEffect(() => { let cancelled = false; void dashboardApi<Project>(`/api/projects/${params.projectId}`).then((value) => { if (!cancelled) setProject(value); }).catch((requestError) => { if (!cancelled) setError(requestError instanceof ApiError && requestError.status === 404 ? 'Project not found or you are not authorized to access it.' : 'Project could not be loaded.'); }); return () => { cancelled = true; }; }, [params.projectId]);
+  useEffect(() => { const previous = document.title; document.title = project?.name ? `${project.name} | ARVES` : 'Project Workspace | ARVES'; return () => { document.title = previous; }; }, [project?.name]);
   function selectSection(next: Section) { setSection(next); router.replace(`/dashboard/projects/${params.projectId}?section=${next}`, { scroll: false }); }
   if (error) return <div className="rounded-xl border border-red-400/20 bg-red-400/[0.08] p-5 text-sm text-red-300" role="alert">{error}</div>;
   if (!project) return <div className="animate-pulse space-y-4"><div className="h-10 w-64 rounded-xl bg-white/[0.06]" /><div className="h-48 rounded-xl bg-white/[0.06]" /></div>;

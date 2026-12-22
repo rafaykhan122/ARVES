@@ -59,3 +59,5 @@ Thumbs.db
 # Disposable isolated-run output is generated only when the regression runner runs.
 docs/audit/runs/isolated-runs/
 *.tsbuildinfo
+
+/backend/storage/

@@ -3,7 +3,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
-  title: "ARVES Platform",
+  title: { default: 'ARVES', template: '%s | ARVES' },
   description: "AI-Assisted Software Generation and Validation System",
   referrer: "no-referrer",
 };
