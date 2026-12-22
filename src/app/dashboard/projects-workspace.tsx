@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ProjectForm from './project-form';
-import { ApiError, dashboardApi } from './api';
+import { ApiError, clearSessionAccessToken, dashboardApi } from './api';
 import type { Project, ProjectStatus } from './dashboard-types';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 function statusLabel(status: ProjectStatus) { return status === 'on_hold' ? 'On hold' : status.charAt(0).toUpperCase() + status.slice(1); }
 function formatDate(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Date unavailable' : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(date); }
@@ -54,7 +55,7 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
         window.history.replaceState(window.history.state, '', url.pathname + url.search);
       }
     }
-    catch (requestError) { if (isAuthError(requestError)) { sessionStorage.removeItem('access_token'); router.replace('/login'); } else setError('Projects could not be loaded.'); }
+    catch (requestError) { if (isAuthError(requestError)) { clearSessionAccessToken(); router.replace('/login'); } else setError('Projects could not be loaded.'); }
     finally { setLoading(false); }
   }, [router]);
 
@@ -63,6 +64,7 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
     const timer = window.setTimeout(() => { void loadProjects(); }, 0);
     return () => window.clearTimeout(timer);
   }, [createOnly, loadProjects]);
+  useCollaborationPolling(() => loadProjects(), { enabled: !createOnly, dependencyKey: String(createOnly), intervalMs: 8000 });
 
   async function saveProject(value: { name: string; description: string | null; status: ProjectStatus }) {
     setActionError('');
@@ -77,7 +79,7 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
     setActionError('');
     setDeletingId(project.id);
     try { await dashboardApi(`/api/projects/${project.id}`, { method: 'DELETE' }); await loadProjects(); }
-    catch (requestError) { if (isAuthError(requestError)) { sessionStorage.removeItem('access_token'); router.replace('/login'); } else setActionError('This project could not be deleted. Please try again.'); }
+    catch (requestError) { if (isAuthError(requestError)) { clearSessionAccessToken(); router.replace('/login'); } else setActionError('This project could not be deleted. Please try again.'); }
     finally { setDeletingId(''); }
   }
 

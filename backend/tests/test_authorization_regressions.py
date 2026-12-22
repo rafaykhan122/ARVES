@@ -265,6 +265,43 @@ class AuthorizationRegressionTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
         self.assertEqual(self._request("POST", "/api/auth/forgot-password", {"email": self.client_a_email})[0], 200)
 
+    def test_tab_scoped_refresh_sessions_do_not_cross_accounts(self):
+        def login_with_tab(email, tab_id):
+            request = urllib.request.Request(
+                f"{API_URL.rstrip('/')}/api/auth/login",
+                data=json.dumps({"email": email, "password": self.password}).encode(),
+                headers={"Content-Type": "application/json", "X-Arves-Tab-Id": tab_id},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return json.loads(response.read().decode()), response.headers.get("Set-Cookie", "").split(";", 1)[0]
+
+        def refresh_with_tab(tab_id, cookie):
+            request = urllib.request.Request(
+                f"{API_URL.rstrip('/')}/api/auth/refresh",
+                headers={"Cookie": cookie, "X-Arves-Tab-Id": tab_id},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return json.loads(response.read().decode()), response.headers.get("Set-Cookie", "").split(";", 1)[0]
+
+        engineer, engineer_cookie = login_with_tab(self.engine_email, "tab-engineer")
+        client, client_cookie = login_with_tab(self.client_a_email, "tab-client")
+        engineer_refresh, engineer_cookie = refresh_with_tab("tab-engineer", engineer_cookie)
+        client_refresh, client_cookie = refresh_with_tab("tab-client", client_cookie)
+        self.assertEqual(engineer_refresh["user_id"], engineer["user_id"])
+        self.assertEqual(client_refresh["user_id"], client["user_id"])
+
+        logout_request = urllib.request.Request(
+            f"{API_URL.rstrip('/')}/api/auth/logout",
+            headers={"Cookie": engineer_cookie, "X-Arves-Tab-Id": "tab-engineer"},
+            method="POST",
+        )
+        with urllib.request.urlopen(logout_request, timeout=10) as response:
+            self.assertEqual(response.status, 200)
+        client_after_logout, _ = refresh_with_tab("tab-client", client_cookie)
+        self.assertEqual(client_after_logout["user_id"], client["user_id"])
+
 
 
     def test_client_dashboard_summary_and_project_projection(self):

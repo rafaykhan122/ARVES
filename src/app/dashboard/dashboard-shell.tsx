@@ -6,9 +6,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import ThemeToggle from '@/components/theme-toggle';
 import ArvesMark from '@/components/arves-mark';
-import { ApiError, dashboardApi, logoutApi } from './api';
+import { ApiError, clearSessionAccessToken, dashboardApi, logoutApi } from './api';
 import { saveAuthenticatedAccount } from './account-store';
 import type { DashboardNotification, UserProfile } from './dashboard-types';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 const navigationGroups = [
   { label: 'WORKSPACE', items: [{ label: 'Overview', href: '/dashboard', icon: 'overview' }, { label: 'My Projects', href: '/dashboard/projects', icon: 'projects' }, { label: 'Create New Project', href: '/dashboard/projects/new', icon: 'create' }, { label: 'Requirements', href: '/dashboard/requirements', icon: 'requirements' }] },
@@ -59,7 +60,7 @@ function getActiveNavigationHref(pathname: string) {
 }
 
 function clearSessionAndRedirect(router: ReturnType<typeof useRouter>) {
-  sessionStorage.removeItem('access_token');
+  clearSessionAccessToken();
   router.replace('/login');
 }
 
@@ -90,6 +91,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     window.addEventListener('arves-user-updated', handleUserUpdate);
     return () => window.removeEventListener('arves-user-updated', handleUserUpdate);
   }, []);
+
+  useCollaborationPolling(async () => {
+    const count = await dashboardApi<{ unread_count: number }>('/api/notifications/unread-count');
+    setUnreadCount(count.unread_count);
+  }, { enabled: Boolean(user), dependencyKey: user?.user_id || '', intervalMs: 10000 });
 
   useEffect(() => {
     let cancelled = false;
@@ -193,7 +199,7 @@ export default function DashboardShell({ children }: { children: React.ReactNode
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r px-5 py-5 backdrop-blur-xl transition-[width,padding,transform] duration-300 md:translate-x-0 ${sidebarCollapsed ? 'md:w-[72px] md:px-3' : 'md:w-[256px] md:px-5'} ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <Link aria-label="Go to ARVES Dashboard Home" className={`group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 outline-none transition hover:bg-blue-500/10 focus-visible:ring-2 focus-visible:ring-blue-400 ${sidebarCollapsed ? 'md:justify-center' : ''}`} href="/dashboard" onClick={() => setMobileNavOpen(false)}>
           <ArvesMark />
-          <span className={sidebarCollapsed ? 'md:hidden' : ''}><span className="block text-sm font-bold tracking-[0.12em] text-slate-100">ARVES</span><span className="block text-[10px] font-medium tracking-[0.12em] text-blue-300">AI Engineering Platform</span></span>
+          <span className={sidebarCollapsed ? 'md:hidden' : ''}><span className="block text-sm font-bold tracking-[0.12em] text-slate-100">ARVES</span></span>
         </Link>
         <nav className="mt-8 space-y-6" aria-label="Workspace navigation">
           {navigationGroups.map((group) => <div key={group.label}><div className={`mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 ${sidebarCollapsed ? 'md:hidden' : ''}`}>{group.label}</div><div className="space-y-1">{group.items.map((item) => <Link aria-current={activeHref === item.href ? 'page' : undefined} className={`sidebar-nav-link group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${sidebarCollapsed ? 'md:justify-center' : ''} ${activeHref === item.href ? 'sidebar-nav-link-active' : 'sidebar-nav-link-inactive'}`} href={item.href} key={item.href} onClick={() => setMobileNavOpen(false)} title={sidebarCollapsed ? item.label : undefined}><span className="flex h-5 w-5 shrink-0 items-center justify-center">{typeof item.icon === 'string' ? <NavIcon name={item.icon as NavIconName} /> : item.icon}</span><span className={sidebarCollapsed ? 'md:hidden' : ''}>{item.label}</span></Link>)}</div></div>)}

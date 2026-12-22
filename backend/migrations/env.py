@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, pool
 
 from app.database import Base
-from app.models import Notification, Project, Requirement, User, RefreshSession, PasswordResetToken, EmailVerificationToken, ProjectInvitation
+from app.models import Notification, Project, Requirement, User, RefreshSession, PasswordResetToken, EmailVerificationToken, ProjectInvitation, ClientSubmission, ClientSubmissionReviewEvent, ClientSubmissionDocument, Clarification, ClarificationResponse, ClarificationEvent
 
 # Load environment variables from backend/.env
 load_dotenv()

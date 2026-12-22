@@ -48,7 +48,7 @@ def pending_invitation(db: Session, token: str, *, lock: bool = False) -> Projec
 def inspect_invitation(data: InvitationToken, response: Response, db: Session = Depends(get_db)):
     invitation = pending_invitation(db, data.token)
     response.headers["Cache-Control"] = "no-store"
-    return {"project_name": invitation.project.name, "recipient_email": invitation.recipient_email,
+    return {"project_id": str(invitation.project_id), "project_name": invitation.project.name, "recipient_email": invitation.recipient_email,
             "role": invitation.intended_role, "expires_at": invitation.expires_at}
 
 
@@ -73,7 +73,7 @@ def activate(db: Session, invitation: ProjectInvitation, user: User):
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Unable to complete registration. Try signing in with the invited account.") from None
-    return {"status": "accepted"}
+    return {"status": "accepted", "project_id": str(invitation.project_id), "project_name": invitation.project.name}
 
 
 @router.post("/register", status_code=201)

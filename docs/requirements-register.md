@@ -271,6 +271,118 @@ The full isolated browser regression was not run in this migration because it
 requires the secure operator database password. Use the documented root
 command after supplying that password interactively.
 
+## Collaboration synchronization
+
+Active collaboration views now use a shared bounded polling/revalidation hook
+with focus refresh, visibility pausing, exponential backoff, cancellation, and
+no-overlap protection. It refreshes Client intake status, Engineer submission
+management, clarification lists/details, project activity, notifications, and
+role-specific unread counts. Dirty Client intake fields are not overwritten by
+background responses; successful mutations still update local state immediately.
+
+The implementation uses no new backend service, WebSocket, broker, or database
+change. Polling is limited to active views (approximately 7–10 seconds), slows
+after failures, pauses in hidden tabs, and refreshes when a tab regains focus.
+
+Static verification after synchronization changes: ESLint, TypeScript,
+Problems, and production build passed. Full two-browser cross-user verification
+requires the existing isolated credentialed environment and remains unverified
+in this turn.
+
+## Phase B4 — Collaboration notifications and project activity
+
+Extended the existing notification infrastructure with project-scoped links
+for intake, review, and clarification events. Notification ownership remains
+unchanged; links are derived from authorized project identifiers and route to
+the appropriate Engineer or Client workspace.
+
+Added a bounded `/api/projects/{project_id}/activity` endpoint backed by the
+existing append-only B1 review events and B3 clarification events. Engineer
+activity is limited to owned projects. Client activity is limited to their
+active membership and own submitted intake/clarification events. No duplicate
+activity table or general audit subsystem was introduced.
+
+The Engineer and Client project workspaces now expose a responsive Activity
+section with event filters, actors, timestamps, and truthful empty states.
+Notification controls preserve unread counts, mark-read, mark-all, deletion,
+loading, error, and empty behavior.
+
+Verification:
+
+- Backend import and compilation passed.
+- Backend tests: 3 passed, 48 skipped locally; isolated credentials were not
+  available for B4 integration execution.
+- ESLint passed.
+- TypeScript passed.
+- Next production build passed with 28 routes.
+- Playwright discovery reports 21 tests.
+- Runner contract passed.
+- Full credentialed browser/database execution remains unverified.
+
+## Phase B3 — Engineer–Client Clarification and Responses
+
+Implemented project-scoped clarification questions for submitted Client
+intakes. Engineers can ask questions tied to an intake field, Clients can
+respond, and Engineers can resolve or reopen questions with a required reason.
+Questions use `OPEN → ANSWERED → RESOLVED`, with `RESOLVED → OPEN` reopening.
+Every response is append-only and preserved.
+
+Added `clarifications`, `clarification_responses`, and `clarification_events`
+through migration `g4b5c6d7e8f9`. Events record real actor, timestamp, event
+type, status transition, and reopen reason. Existing B1/B2 submissions and
+review history remain unchanged.
+
+Client and Engineer clarification views reuse the existing project workspace,
+membership authorization, API client, notification service, and ARVES styling.
+Clients cannot access another Client’s questions; Engineers must own the
+project; drafts cannot receive clarifications.
+
+Verification:
+
+- Backend imports and compilation passed.
+- Backend tests: 3 passed, 46 skipped locally; B3 integration tests are
+  opt-in and require isolated API/database credentials.
+- ESLint passed.
+- TypeScript passed.
+- Next production build passed with 28 routes.
+- Playwright discovery reports 21 tests.
+- Runner contract passed.
+- Full credentialed browser/database execution remains unverified in this
+  turn and must use the existing isolated regression command.
+
+## Phase B Step B1 — Client Requirements Intake
+
+Implemented a project-scoped Client intake entity with a unique
+`project_id`/`client_user_id` pair and lifecycle `DRAFT → SUBMITTED →
+UNDER_REVIEW → REVIEWED`. Client drafts can be resumed and edited only while
+draft; submission validates business problem, objectives, target users, and
+expected features before locking content for review.
+
+Client access requires an active accepted Client membership. Engineer review
+requires ownership of the project. Cross-project, unjoined, role-reversed,
+and Client review-status operations are rejected by backend authorization.
+
+The Client project workspace now includes the Requirements Intake form. The
+Engineer project workspace includes a Client Submissions tab with status
+filtering, submission detail, and sequential review controls. Notifications
+are created for the project owner on submission and for the Client on review
+status changes, using the existing notification service.
+
+Verification after B1 changes:
+
+- Backend import and compilation passed.
+- Backend tests: 3 passed, 46 skipped locally; the new intake regression class
+  is opt-in and requires the isolated API/database environment.
+- ESLint passed.
+- TypeScript passed.
+- Next production build passed with all 28 routes.
+- Playwright discovery reports the existing 20-test inventory, including the
+  extended Client workspace scenario covering intake submission and Engineer
+  review.
+- Runner contract passed.
+- Full credentialed isolated browser/database execution remains unverified in
+  this turn and must be run with the existing operator-managed command.
+
 ## Phase A Step 10 — Client visual consistency closure (2026-12-12)
 
 The Client dashboard now uses a role-specific shell aligned with the approved

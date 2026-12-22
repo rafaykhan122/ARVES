@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, dashboardApi, logoutApi } from '@/app/dashboard/api';
 import { saveAuthenticatedAccount } from '@/app/dashboard/account-store';
 import type { DashboardNotification, UserProfile } from '@/app/dashboard/dashboard-types';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 type NavIconName = 'overview' | 'projects' | 'notifications' | 'profile';
 type NavItem = { label: string; href: string; icon: NavIconName };
@@ -75,6 +76,11 @@ export default function ClientDashboardShell({ children }: { children: React.Rea
     return () => { document.removeEventListener('mousedown', closeMenus); document.removeEventListener('keydown', closeOnEscape); };
   }, []);
 
+  useCollaborationPolling(async () => {
+    const count = await dashboardApi<{ unread_count: number }>('/api/notifications/unread-count');
+    setUnreadCount(count.unread_count);
+  }, { enabled: Boolean(user), dependencyKey: user?.user_id || '', intervalMs: 10000 });
+
   useEffect(() => {
     function refreshUnread() { dashboardApi<{ unread_count: number }>('/api/notifications/unread-count').then((value) => setUnreadCount(value.unread_count)).catch(() => undefined); }
     window.addEventListener('arves-notifications-changed', refreshUnread);
@@ -98,7 +104,7 @@ export default function ClientDashboardShell({ children }: { children: React.Rea
   return <main className="arves-dashboard min-h-screen min-w-0 overflow-x-clip bg-slate-50 text-slate-900">
     <div className="pointer-events-none fixed inset-0 overflow-hidden"><div className="absolute -left-40 -top-40 h-[32rem] w-[32rem] rounded-full bg-blue-600/[0.06] blur-3xl" /><div className="absolute -bottom-40 right-0 h-[30rem] w-[30rem] rounded-full bg-cyan-500/[0.04] blur-3xl" /></div>
     <aside className={`fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r px-5 py-5 backdrop-blur-xl transition-[width,padding,transform] duration-300 md:translate-x-0 ${sidebarCollapsed ? 'md:w-[72px] md:px-3' : 'md:w-[256px] md:px-5'} ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-      <Link aria-label="Go to ARVES Client Dashboard Home" className={`group flex items-center gap-3 rounded-xl px-3 py-2 outline-none transition hover:bg-blue-500/10 focus-visible:ring-2 focus-visible:ring-blue-400 ${sidebarCollapsed ? 'md:justify-center' : ''}`} href="/client/dashboard" onClick={() => setMobileNavOpen(false)}><ArvesMark /><span className={sidebarCollapsed ? 'md:hidden' : ''}><span className="block text-sm font-bold tracking-[0.12em] text-slate-100">ARVES</span><span className="block text-[10px] font-medium tracking-[0.12em] text-blue-300">AI Engineering Platform</span></span></Link>
+      <Link aria-label="Go to ARVES Client Dashboard Home" className={`group flex items-center gap-3 rounded-xl px-3 py-2 outline-none transition hover:bg-blue-500/10 focus-visible:ring-2 focus-visible:ring-blue-400 ${sidebarCollapsed ? 'md:justify-center' : ''}`} href="/client/dashboard" onClick={() => setMobileNavOpen(false)}><ArvesMark /><span className={sidebarCollapsed ? 'md:hidden' : ''}><span className="block text-sm font-bold tracking-[0.12em] text-slate-100">ARVES</span></span></Link>
       <nav aria-label="Client navigation" className="mt-8 space-y-6">{navigationGroups.map((group) => <div key={group.label}><div className={`mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 ${sidebarCollapsed ? 'md:hidden' : ''}`}>{group.label}</div><div className="space-y-1">{group.items.map((item) => <Link aria-current={selected === item.href ? 'page' : undefined} className={`sidebar-nav-link group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${sidebarCollapsed ? 'md:justify-center' : ''} ${selected === item.href ? 'sidebar-nav-link-active' : 'sidebar-nav-link-inactive'}`} href={item.href} key={item.href} onClick={() => setMobileNavOpen(false)} title={sidebarCollapsed ? item.label : undefined}><span className="flex h-5 w-5 shrink-0 items-center justify-center"><NavIcon name={item.icon} /></span><span className={sidebarCollapsed ? 'md:hidden' : ''}>{item.label}</span></Link>)}</div></div>)}</nav>
       <div className="relative mt-auto border-t border-white/[0.08] pt-5"><button aria-expanded={sidebarAccountOpen} aria-label="Open client account menu" className={`flex w-full items-center gap-3 rounded-xl bg-white/[0.05] p-3 text-left transition hover:bg-white/[0.09] ${sidebarCollapsed ? 'md:justify-center md:bg-transparent md:p-0' : ''}`} onClick={() => setSidebarAccountOpen((open) => !open)} type="button"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-xs font-bold text-white">{initials(user.full_name)}</span><span className={`min-w-0 flex-1 ${sidebarCollapsed ? 'md:hidden' : ''}`}><span className="block truncate text-sm font-semibold text-slate-100">{user.full_name}</span><span className="block truncate text-xs text-slate-400">{user.email}</span></span></button>{sidebarAccountOpen && <div className="mb-2 mt-2 rounded-xl border border-white/[0.1] bg-[#0f1c33] p-2 shadow-xl"><Link className="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-white/[0.08]" href="/client/dashboard/profile" onClick={() => setSidebarAccountOpen(false)}>Profile</Link><Link className="block rounded-lg px-3 py-2 text-sm text-slate-200 hover:bg-white/[0.08]" href="/client/dashboard/switch-profile" onClick={() => setSidebarAccountOpen(false)}>Switch Profile</Link><button className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-red-400/10" onClick={logout} type="button">Log out</button></div>}</div>
     </aside>

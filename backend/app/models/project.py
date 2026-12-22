@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from app.models.user import User
     from app.models.project_membership import ProjectMembership
     from app.models.project_invitation import ProjectInvitation
+    from app.models.client_submission import ClientSubmission
 
 
 class Project(Base):
@@ -75,4 +76,7 @@ class Project(Base):
     )
     invitations: Mapped[list["ProjectInvitation"]] = relationship(
         "ProjectInvitation", back_populates="project", cascade="all, delete-orphan"
+    )
+    client_submissions: Mapped[list["ClientSubmission"]] = relationship(
+        "ClientSubmission", back_populates="project", cascade="all, delete-orphan"
     )

@@ -2,8 +2,9 @@
 import { projectRequirements } from './project-requirements';
 /* eslint-disable react-hooks/purity */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, dashboardApi } from './api';
+import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 import type { Project } from './dashboard-types';
 
 type Requirement = { id: string; status: string };
@@ -14,8 +15,10 @@ function Icon({ name }: { name: IconName }) { const paths = { file: <><path d="M
 function formatDate(value: string) { return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(value)); }
 
 export default function ProjectOverview({ project, onManage }: { project: Project; onManage: () => void }) {
-  const [requirements, setRequirements] = useState<Requirement[]>([]); const [invitations, setInvitations] = useState<Invitation[]>([]); const [members, setMembers] = useState<Member[]>([]); const [error, setError] = useState('');
-  useEffect(() => { let cancelled = false; void Promise.all([projectRequirements<Requirement>(project.id), dashboardApi<Invitation[]>(`/api/projects/${project.id}/invitations`), dashboardApi<Member[]>(`/api/projects/${project.id}/members`)]).then(([nextRequirements, nextInvitations, nextMembers]) => { if (!cancelled) { setRequirements(nextRequirements); setInvitations(nextInvitations); setMembers(nextMembers); } }).catch((requestError) => { if (!cancelled && !(requestError instanceof ApiError && (requestError.status === 401 || requestError.status === 403))) setError('Project summary could not be loaded.'); }); return () => { cancelled = true; }; }, [project.id]);
+  const [requirements, setRequirements] = useState<Requirement[]>([]); const [invitations, setInvitations] = useState<Invitation[]>([]); const [members, setMembers] = useState<Member[]>([]); const [error, setError] = useState(''); const requestId = useRef(0);
+  async function load(background = false) { const current = ++requestId.current; try { const [nextRequirements, nextInvitations, nextMembers] = await Promise.all([projectRequirements<Requirement>(project.id), dashboardApi<Invitation[]>(`/api/projects/${project.id}/invitations`), dashboardApi<Member[]>(`/api/projects/${project.id}/members`)]); if (current === requestId.current) { setRequirements(nextRequirements); setInvitations(nextInvitations); setMembers(nextMembers); } } catch (requestError) { if (current === requestId.current && !background && !(requestError instanceof ApiError && (requestError.status === 401 || requestError.status === 403))) setError('Project summary could not be loaded.'); } }
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => { window.clearTimeout(timer); requestId.current += 1; }; }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useCollaborationPolling(() => load(true), { dependencyKey: project.id, intervalMs: 8000 });
   const now = Date.now(); const pendingInvitations = invitations.filter((invitation) => invitation.status === 'pending' && !invitation.revoked_at && new Date(invitation.expires_at).getTime() > now).length; const clientJoined = members.some((member) => !member.is_owner && member.is_active); const latestInvitation = [...invitations].sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())[0];
   let invitationDetail = 'No client invited'; let invitationState: 'complete' | 'pending' | 'inactive' = 'inactive'; if (latestInvitation) { if (latestInvitation.status === 'accepted') { invitationDetail = 'Invitation accepted'; invitationState = 'complete'; } else if (latestInvitation.revoked_at || latestInvitation.status === 'revoked') invitationDetail = 'Invitation revoked'; else if (new Date(latestInvitation.expires_at).getTime() <= now || latestInvitation.status === 'expired') invitationDetail = 'Invitation expired'; else if (latestInvitation.delivery_status !== 'accepted') invitationDetail = 'Invitation delivery failed'; else { invitationDetail = 'Email submission accepted'; invitationState = 'complete'; if (latestInvitation.status === 'pending') invitationState = 'pending'; } }
   const collaboration = clientJoined ? 'Client joined' : pendingInvitations > 0 && latestInvitation?.delivery_status === 'accepted' ? 'Invitation pending' : latestInvitation ? invitationDetail : 'No client invited';
