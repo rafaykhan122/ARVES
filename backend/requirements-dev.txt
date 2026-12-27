@@ -1,0 +1,17 @@
+# From the repository root: .\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+-r requirements.txt
+
+# Test runner and isolated SMTP capture.
+pytest==9.2.0
+aiosmtpd==1.4.6
+
+# pytest dependencies (Python 3.14).
+colorama==0.4.6 ; sys_platform == "win32"
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+
+# aiosmtpd dependencies.
+atpublic==9.0.0
+attrs==26.1.0

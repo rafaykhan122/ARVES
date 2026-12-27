@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
-    baseURL: process.env.ARVES_TEST_FRONTEND_URL || 'http://127.0.0.1:3004',
+    baseURL: process.env.ARVES_TEST_FRONTEND_URL,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     video: 'retain-on-failure',

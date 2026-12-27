@@ -21,7 +21,7 @@ test('decodes quoted-printable URL line wrapping without truncating the token', 
 
 test('parses the SMTP capture service physical line wrapping format', async () => {
   const token = '3Dx-J97R9hEBxzxGi1W1BZ1_Ag9fVHA_agmI';
-  const message = mimeMessage('browser-engineer@example.com', `http://localhost:3004/verify-email?token=${token.slice(0, 36)}\n${token.slice(36)}\n`);
+  const message = mimeMessage('browser-engineer@example.com', `http://localhost/verify-email?token=${token.slice(0, 36)}\n${token.slice(36)}\n`);
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'arves-capture-')); const file = path.join(directory, 'latest.eml'); await fs.writeFile(file, message);
   try { await expect(extractVerificationToken(file, 'browser-engineer@example.com')).resolves.toBe(token); } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
