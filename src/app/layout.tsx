@@ -12,11 +12,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme="dark"
       suppressHydrationWarning
       className="h-full antialiased"
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(() => { try { const saved = localStorage.getItem('arves-theme'); const theme = saved === 'dark' || saved === 'light' ? saved : 'light'; document.documentElement.dataset.theme = theme; } catch (_) { document.documentElement.dataset.theme = 'light'; } })()` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(() => { try { const saved = localStorage.getItem('arves-theme'); const theme = saved === 'light' || saved === 'dark' ? saved : 'dark'; document.documentElement.dataset.theme = theme; } catch (_) { document.documentElement.dataset.theme = 'dark'; } })()` }} />
       </head>
       <body className="min-h-full flex flex-col"><ThemeProvider>{children}</ThemeProvider></body>
     </html>
