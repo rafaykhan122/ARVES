@@ -1,1 +1,4 @@
-Generic single-database configuration.
+Alembic uses the backend environment and the configured PostgreSQL database.
+See ../../README.md (Windows development setup) before applying migrations.
+Run Alembic from backend/ against a verified development target only.
+For regression databases use the isolated runner from the repository root.
