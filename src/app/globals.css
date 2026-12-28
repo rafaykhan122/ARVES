@@ -68,6 +68,7 @@ body {
 .dashboard-inline-action { color:var(--theme-accent); font-size:.75rem; font-weight:600; }
 .dashboard-inline-action:hover, .dashboard-inline-action:focus-visible { text-decoration:underline; }
 .dashboard-record-row { display:flex; min-height:4.25rem; width:100%; align-items:center; gap:.75rem; padding:.75rem 0; text-align:left; }
+.dashboard-record-row > span:nth-child(2) { flex:1 1 auto; min-width:0; }
 .dashboard-record-row:hover { background:color-mix(in srgb,var(--theme-accent-soft) 45%,transparent); }
 .dashboard-record-icon { flex:0 0 2rem; }
 .projects-page label:has(> input[aria-label='Search projects']) > svg { position:absolute; left:.75rem; top:50%; pointer-events:none; color:var(--theme-muted); transform:translateY(-50%); }
@@ -88,8 +89,6 @@ body {
 .project-contextual-requirements button.bg-blue-600::after { content:'Add Requirement'; font-size:.875rem; }
 .project-contextual-requirements [class*='min-h-[150px]'] button { font-size:0; }
 .project-contextual-requirements [class*='min-h-[150px]'] button::after { content:'Add Requirement'; font-size:.75rem; }
-.project-workspace-page header h1 + p { display:none; }
-.project-workspace-page header > div:first-child > span { background:transparent !important; }
 .dashboard-overview .border-t { padding-top:1rem; }
 
 /* Restored approved Signup presentation. Scoped to Signup-only classes. */
@@ -167,8 +166,7 @@ html[data-theme='dark'] .signup-auth-container { box-shadow: 0 20px 48px -36px r
 
 .arves-dashboard [class*="bg-[#07111f]"],
 .arves-dashboard [class*="bg-[#091426]"],
-.arves-dashboard [class*="bg-[#0b1729]"],
-.arves-dashboard [class*="bg-white/[0.0"] {
+.arves-dashboard [class*="bg-[#0b1729]"] {
   background-color: var(--dashboard-surface) !important;
 }
 
@@ -176,7 +174,10 @@ html[data-theme='dark'] .signup-auth-container { box-shadow: 0 20px 48px -36px r
   background-color: var(--dashboard-subtle) !important;
 }
 
+.arves-dashboard [class~="bg-white/[0.025]"],
 .arves-dashboard [class~="bg-white/[0.04]"],
+.arves-dashboard [class~="bg-white/[0.05]"],
+.arves-dashboard [class~="bg-white/[0.09]"],
 .arves-dashboard [class~="bg-white/[0.035]"],
 .arves-dashboard [class~="bg-white/[0.045]"],
 .arves-dashboard [class~="bg-white/[0.06]"],
@@ -189,6 +190,7 @@ html[data-theme='dark'] .signup-auth-container { box-shadow: 0 20px 48px -36px r
 .arves-dashboard [class*="border-white/"] {
   border-color: var(--dashboard-border) !important;
 }
+
 
 .arves-dashboard [class~="text-white"],
 .arves-dashboard [class~="text-slate-100"] {
@@ -547,14 +549,11 @@ html[data-theme='dark'] .arves-dashboard textarea::placeholder {
   box-shadow: var(--theme-shadow);
 }
 
-.arves-dashboard header {
+/* Only the shell toolbar is a surface. Content headers inherit the card. */
+.arves-dashboard > .relative > header {
   background: var(--theme-header);
   border-color: var(--theme-border) !important;
   backdrop-filter: blur(18px);
-}
-
-/* Keep account and notification menus above route content in both role shells. */
-.arves-dashboard > .relative > header {
   position: relative;
   z-index: 30;
 }
@@ -622,6 +621,9 @@ html[data-theme='dark'] .arves-dashboard textarea::placeholder {
   font-size: 0.875rem;
   line-height: 1.5rem;
 }
+
+.projects-page input::placeholder,
+.project-contextual-requirements input::placeholder { color: var(--theme-muted); opacity: .9; }
 
 .sidebar-toggle {
   border: 1px solid var(--theme-border);
