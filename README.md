@@ -4,6 +4,8 @@ ARVES helps Requirements Engineers turn a Client's business needs into structure
 
 This academic project is under active development. The collaboration workflow is implemented in part; proposed AI assistance and formal validation are not release claims. See the [requirements register](docs/requirements-register.md) for dated evidence and gaps.
 
+[Project overview and roadmap](docs/project-overview.md) · [Contributing](CONTRIBUTING.md) · [Audit evidence](docs/audit/README.md)
+
 ## Where to start
 
 | Area | Entry point |
@@ -13,7 +15,7 @@ This academic project is under active development. The collaboration workflow is
 | Checks | [Backend tests](backend/tests/), [Playwright scenarios](e2e/) and [isolated runner](scripts/Run-ArvesIsolatedRegression.ps1) |
 | Design | [Project structure and code placement](docs/architecture/project-structure.md) |
 
-For task branches, isolated tests, attribution and reviews, see [Contributing](CONTRIBUTING.md).
+For isolated tests, see [Windows isolated regression](CONTRIBUTING.md#windows-isolated-regression).
 
 ## Windows development setup
 

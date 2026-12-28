@@ -1,15 +1,10 @@
-# ARVES
-### AI-Assisted Intelligent Requirements & Validation Platform
+# ARVES project overview
 
-**An intelligent, collaborative software requirements engineering platform designed to help software teams transform stakeholder ideas into structured, validated, and traceable software requirements.**
+ARVES is an academic requirements engineering platform. Its aim is to make the path from a stakeholder's request to a reviewed requirement easier to follow. It does not replace engineering judgment.
 
-**Project Type:** Final Year Project (FYP)  
-**Category:** Software Engineering | Artificial Intelligence | Requirements Engineering  
-**Development Model:** Web-Based, Multi-User Platform  
-**Institution:** Riphah International University, Islamabad  
-**Program:** Bachelor of Science in Software Engineering
+[Setup](../README.md) · [Architecture](architecture/project-structure.md) · [Requirements and acceptance evidence](requirements-register.md) · [Contributing](../CONTRIBUTING.md)
 
----
+**How to read this overview:** Implemented means a workflow exists in source. Accepted means the register records a verdict for a specific scope. Partial means only some capabilities exist. Planned work is a goal; deferred checks remain outstanding even if related code exists.
 
 ## 1. Project Overview
 
@@ -22,7 +17,7 @@ ARVES is designed to address these challenges by combining a structured requirem
 The platform supports two primary user roles:
 
 - **Requirements Engineer:** Manages software projects, organizes requirements, coordinates stakeholder participation, and oversees the requirements engineering process.
-- **Client:** Participates in authorized projects, provides business context, and will collaborate in requirements clarification and validation workflows.
+- **Client:** Participates in authorized projects, provides business context, and responds to clarification requests. Formal Client validation remains a roadmap goal.
 
 ARVES is being developed incrementally. Its existing foundation includes secure authentication, role-based access control, project management, Client invitations, membership management, manual requirements management, and dedicated Engineer and Client workspaces.
 
@@ -78,7 +73,7 @@ The Requirements Engineer is responsible for project management, stakeholder inv
 
 Clients access projects through secure invitations.
 
-Each Client can view only projects for which they have authorized membership. Planned collaboration capabilities will enable Clients to provide detailed business needs, respond to clarification questions, and validate relevant requirements.
+Each Client can view only projects for which they have authorized membership. Clients can submit business needs and respond to Engineer questions. Formal validation of requirements is planned.
 
 ### Software Development Teams
 
@@ -86,7 +81,7 @@ Future ARVES deliverables are intended to help developers, analysts, testers, an
 
 ## 5. How ARVES Works
 
-### Current Implemented Workflow
+### Implemented workflow
 
 **Step 1: Requirements Engineer Registration**
 
@@ -123,6 +118,10 @@ The Engineer manages project details, members, invitations, and manually recorde
 **Step 9: Role-Specific Dashboards**
 
 Engineers and Clients use separate workspaces with access to information and actions appropriate to their roles.
+
+**Step 10: Intake and review**
+
+A Client can save a draft, attach supporting documents and submit the intake. An Engineer reviews submitted information and can ask the Client for clarification. A submission is not itself an approved requirement. Notifications and project activity help both roles follow the work.
 
 ### Planned AI-Assisted Workflow
 
@@ -189,8 +188,10 @@ AI-generated results are intended to support human decision-making rather than r
 - Client Dashboard and account navigation.
 - Protection against access to unrelated projects and Engineer-only operations.
 
-### Project Collaboration Foundation
+### Project collaboration
 
+- Client intake drafts, submission review and supporting documents.
+- Human clarification requests and responses, project activity and notifications.
 - Project ownership.
 - Client invitations.
 - Pending and accepted invitation states.
@@ -211,40 +212,50 @@ AI-generated results are intended to support human decision-making rather than r
 - Project and requirement workflow testing.
 - Frontend linting, TypeScript checks, and production builds.
 
-The latest operator-reported post-cleanup browser regression completed successfully with **20 passing Playwright tests**. This is evidence of tested scenarios, not a claim of exhaustive system verification.
+An earlier operator report recorded 20 passing Playwright scenarios. That result applies to the recorded run only. It is not acceptance of the current branch or of every browser, session or accessibility scenario.
 
 ## 7. Planned Features
 
 The following major capabilities are part of the development roadmap:
 
 ### AI Requirement Elicitation
+
 An AI-assisted interviewing process to help stakeholders explain their needs more clearly.
 
 ### Intelligent Requirement Extraction
+
 Identification and structuring of requirements from natural-language project descriptions.
 
 ### Requirement Quality Verification
+
 Analysis of ambiguity, completeness, consistency, duplication, conflicts, and testability.
 
 ### Interactive Clarification
-Generation and management of clarification questions for uncertain or incomplete requirements.
+
+Automated generation of questions about uncertain or incomplete requirements. The human question and response workflow is already implemented.
 
 ### Requirement Refinement and Approval
+
 Controlled editing, review, prioritization, version history, and Client validation.
 
 ### Requirements Baselining
+
 Creation of approved requirement baselines for downstream software engineering work.
 
 ### UML and Use Case Generation
+
 Assistance with use case descriptions and appropriate UML models.
 
 ### Traceability and Test Cases
+
 Linking requirements with acceptance criteria, use cases, and verification artifacts.
 
 ### SRS Generation
+
 Preparation of structured Software Requirements Specification documents.
 
 ### Reporting and Export
+
 Exporting approved requirements documentation into supported formats, including planned PDF and DOCX outputs.
 
 ## 8. Technology Stack
@@ -307,170 +318,11 @@ ARVES follows a separated frontend-backend architecture within a single reposito
 
 The application enforces authorization on the backend. Hiding a frontend action is not treated as sufficient access control.
 
-## 10. Repository Structure
+## 10. Working with the repository
 
-ARVES uses a single repository containing the Next.js frontend and FastAPI backend.
+Use the [code placement guide](architecture/project-structure.md) to find a module and the [migration map](architecture/structure-migration-map.md) to interpret older paths. Follow the [README](../README.md) for setup. The [contribution guide](../CONTRIBUTING.md) covers isolated tests, branch selection, review and attribution.
 
-```text
-Arves/
-|
-|-- src/
-|   |-- app/                 Next.js App Router pages and layouts
-|   |-- components/          Reusable frontend components
-|   `-- lib/                 Shared API and frontend utilities
-|
-|-- backend/
-|   |-- app/
-|   |   |-- core/            Core backend modules
-|   |   |-- models/          Database models
-|   |   |-- schemas/         Request/response schemas
-|   |   |-- services/        Business services
-|   |   |-- main.py          FastAPI entry point
-|   |   `-- database.py      Database integration
-|   |
-|   |-- migrations/          Alembic migrations
-|   |-- tests/               Backend tests
-|   |-- requirements.txt
-|   `-- alembic.ini
-|
-|-- e2e/                     Playwright tests
-|-- scripts/                 Development and regression scripts
-|-- docs/                    Architecture and project documentation
-|
-|-- package.json             Frontend commands and dependencies
-|-- package-lock.json        Dependency lockfile
-|-- next.config.ts           Next.js configuration
-|-- tsconfig.json            TypeScript configuration
-|-- eslint.config.mjs        ESLint configuration
-|-- playwright.config.ts     Browser test configuration
-|-- .gitignore
-`-- README.md
-```
-
-Some local development folders, such as `node_modules`, `.next`, and `backend/.venv`, are generated locally and are not part of the application source architecture.
-
-## 11. Development Environment Setup
-
-### Prerequisites
-
-Install the following tools:
-
-- Node.js and npm compatible with the project's Next.js version.
-- Python compatible with the backend dependencies.
-- PostgreSQL.
-- Git.
-- Visual Studio Code or another suitable editor.
-
-### Clone the Repository
-
-```bash
-git clone <AUTHORIZED_ARVES_REPOSITORY_URL>
-cd ARVES
-```
-
-This repository may be private. Access must be granted by its owner before cloning.
-
-### Frontend Setup
-
-From the repository root:
-
-```bash
-npm ci
-```
-
-Create and configure the required local frontend environment file using the repository's example configuration.
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-Frontend development URL:
-
-`http://localhost:3000`
-
-### Backend Setup
-
-Open another terminal:
-
-```powershell
-cd backend
-
-python -m venv .venv
-
-.\.venv\Scripts\Activate.ps1
-
-pip install -r requirements.txt
-```
-
-Configure PostgreSQL and the backend environment using the supplied `.env.example`.
-
-Apply the application's existing Alembic migrations to the explicitly configured development database after verifying the target database.
-
-Start the API:
-
-```powershell
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-Backend API:
-
-`http://127.0.0.1:8000`
-
-Interactive API documentation:
-
-`http://127.0.0.1:8000/docs`
-
-Health check:
-
-`http://127.0.0.1:8000/health`
-
-**Security:** Never commit real `.env` files, email credentials, database passwords, secret keys, or access tokens.
-
-For environment variable names and database migration details, consult the current example files and backend configuration rather than using guessed credentials.
-
-## 12. Testing
-
-ARVES includes automated backend and browser regression infrastructure.
-
-### Frontend Checks
-
-From the repository root:
-
-```powershell
-npm run lint
-npx tsc --noEmit
-npm run build
-```
-
-### Backend Tests
-
-From the `backend` directory with the virtual environment activated:
-
-```powershell
-python -m pytest tests
-```
-
-Some integration tests require a configured isolated database and test services.
-
-### Isolated Regression
-
-A Windows PowerShell regression runner is maintained under `scripts/`.
-
-Example command from the repository root:
-
-```powershell
-.\scripts\Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase -WithBrowser
-```
-
-This workflow requires an authorized, pre-created isolated regression database and valid local test credentials.
-
-Do not point destructive or mutating regression scenarios at the real application database.
-
-See the repository's testing documentation for isolated environment prerequisites.
-
-## 13. Security Principles
+## 11. Security Principles
 
 ARVES is designed around the following principles:
 
@@ -489,18 +341,18 @@ ARVES is designed around the following principles:
 
 Security-related changes should be accompanied by appropriate backend and browser regression tests.
 
-## 14. Development Roadmap
+## 12. Development Roadmap
 
 | Phase | Scope | Current status |
 |---|---|---|
 | A | Authentication, Roles, Project Foundation, Dashboards | Core implementation; final acceptance review ongoing |
-| B | Extended Engineer-Client Collaboration | Planned |
+| B | Extended Engineer-Client Collaboration | Partial: intake, review, documents and human clarification implemented; broader acceptance pending |
 | C | AI-Assisted Requirement Elicitation | Planned |
 | D | Intelligent Requirement Extraction | Planned |
 | E | AI Requirement Quality Verification | Planned |
-| F | Clarification and Resolution | Planned |
+| F | Clarification and Resolution | Human workflow in Phase B; AI-assisted clarification planned |
 | G | Refinement and Versioning | Planned |
-| H | Engineer Review and Client Validation | Planned |
+| H | Engineer Review and Client Validation | Intake review exists; formal requirement validation planned |
 | I | Requirements Baselining | Planned |
 | J | Use Cases and Acceptance Criteria | Planned |
 | K | UML Diagram Generation | Planned |
@@ -513,44 +365,13 @@ Security-related changes should be accompanied by appropriate backend and browse
 
 The roadmap may be refined based on faculty feedback, technical evaluation, and development priorities.
 
-## 15. Project Team and Collaboration
+## 13. Project team and collaboration
 
-**Institution:** Riphah International University, Islamabad  
-**Degree Program:** BS Software Engineering  
-**Project:** ARVES
+The project brings together frontend, backend, database and requirements engineering work. Git commits and pull requests record contributions. For supplied work, distinguish original implementation from later review, adaptation and verification. See [authorship and supplied work](../CONTRIBUTING.md#authorship-and-supplied-work).
 
-Development is organized around frontend engineering, backend/database engineering, and AI-assisted requirements engineering.
+## 14. Academic Purpose
 
-Team members collaborate using Git and GitHub with appropriate repository access permissions.
-
-### Contribution Guidelines
-
-Before contributing:
-
-1. Obtain authorized repository access.
-2. Review the README and architecture documentation.
-3. Work in a dedicated feature or fix branch.
-4. Keep changes focused and clearly named.
-5. Preserve API contracts and role-based permissions.
-6. Add or update appropriate tests for behavioral changes.
-7. Run relevant checks before submitting changes.
-8. Create a Pull Request for review.
-9. Avoid committing generated files, secrets, personal data, or database backups.
-10. Document important technical decisions.
-
-Recommended branch naming examples:
-
-```text
-feature/client-collaboration
-feature/ai-elicitation
-fix/authentication-redirect
-test/requirements-validation
-docs/system-architecture
-```
-
-## 16. Academic Purpose
-
-ARVES is developed as a Final Year Project in Software Engineering.
+ARVES is a Final Year Project for the BS Software Engineering program at Riphah International University, Islamabad.
 
 Its academic focus includes applying software engineering principles to requirements elicitation, analysis, validation, traceability, human-AI collaboration, and software documentation.
 
@@ -558,7 +379,7 @@ The project also emphasizes practical engineering concerns such as access contro
 
 The intended outcome is a functional and evaluated requirements engineering platform that demonstrates how AI can support software engineering activities while preserving human responsibility for final decisions.
 
-## 17. Project Status and Disclaimer
+## 15. Project Status and Disclaimer
 
 **Development Status:** Active Development
 
