@@ -13,6 +13,8 @@ This academic project is under active development. The collaboration workflow is
 | Checks | [Backend tests](backend/tests/), [Playwright scenarios](e2e/) and [isolated runner](scripts/Run-ArvesIsolatedRegression.ps1) |
 | Design | [Project structure and code placement](docs/architecture/project-structure.md) |
 
+For task branches, isolated tests, attribution and reviews, see [Contributing](CONTRIBUTING.md).
+
 ## Windows development setup
 
 Use PowerShell, Git, Node.js 24 with npm, Python 3.14 with the Windows Python launcher, and a local PostgreSQL server. The Windows regression runner expects PostgreSQL 17 tools in the standard installation directory. Start from a clean checkout of the current `develop` branch. The repository root is the Next.js project.

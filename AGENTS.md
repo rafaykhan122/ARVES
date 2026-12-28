@@ -48,19 +48,12 @@ Create New Project is approved navigation, not redundant navigation. Keep it con
 
 ## Isolated acceptance testing
 
-Run the repository's reusable Windows regression workflow from the repository root:
+Follow [Windows isolated regression](CONTRIBUTING.md#windows-isolated-regression) for prerequisites, commands and the operator-managed database restrictions. From the repository root, the default backend-only command is:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-ArvesIsolatedRegression.ps1
 ```
 
-For the operator-managed dedicated database, use:
+Use disposable mode by default. Never target production, `arves_db` or application ports 3000/8000. Only authorized operators may use `-UseExistingDatabase` with the dedicated loopback test database and restricted owner. Both modes apply migrations to the verified test target. Existing test data can change; the runner does not drop the operator-managed database. Use hidden password input only. Do not place credentials in arguments, logs, chat or version control.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase -TestDatabaseName arves_test_regression -TestDatabaseUser arves_test_runner -TestDatabaseHost 127.0.0.1 -TestDatabasePort 5432
-```
-
-The runner prompts for the database password as a hidden secure input. Do not place it in command arguments, chat, logs, or source control.
-
-Use `-WithBrowser` when an isolated frontend is required. The workflow allocates non-production ports, applies Alembic migrations to a test database, captures application-generated SMTP messages, sets `ARVES_TEST_API_URL`, `ARVES_TEST_DATABASE_URL`, `ARVES_SMTP_CAPTURE_FILE`, and `NEXT_PUBLIC_API_URL`, runs the authentication/authorization/email suites plus Playwright E2E, and cleans up only its own processes and `arves_test_*` database. It must never target `arves_db` or ports 3000/8000. Install browser tooling once with `npm.cmd install` and `$env:PLAYWRIGHT_BROWSERS_PATH='0'; npm.cmd exec -- playwright install chromium`. The browser suite is discovered from `e2e/project-workspace.spec.ts` and reports HTML/trace/screenshot artifacts under `playwright-report` and `test-results`.
-
+The runner provides isolated API, database and SMTP capture settings. Add `-WithBrowser` only when browser acceptance is in scope. It starts a separate frontend, discovers tests under `e2e/` and uses a list reporter with screenshots, traces and video off. Browser output is temporary, not a persistent HTML report. Report actual results, skipped checks and sanitized failures. Never bypass isolation guards or manually remove resources after a failed safety check.
