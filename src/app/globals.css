@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   --background: #ffffff;
@@ -287,7 +288,8 @@ html[data-theme='dark'] .signup-auth-container { box-shadow: 0 20px 48px -36px r
 /* The auth forms and workspace share one persisted theme. The existing
    utility classes remain intact; these scoped rules provide the second color
    system without changing layout or product behavior. */
-html[data-theme='dark'] {
+html[data-theme='dark'],
+html:not([data-theme='light']) {
   color-scheme: dark;
   --background: #020617;
   --foreground: #e2e8f0;
@@ -317,9 +319,7 @@ html[data-theme='light'] {
   color-scheme: light;
 }
 
-/* Tailwind's dark variant can follow the OS preference. ARVES uses the
-   persisted data-theme attribute as the source of truth, so explicit light
-   mode must also neutralize dark text utilities inside the workspace. */
+/* Use dashboard text tokens for headings in explicit light mode. */
 html[data-theme='light'] .arves-dashboard [class~='dark:text-slate-100'],
 html[data-theme='light'] .arves-dashboard [class~='dark:text-slate-200'],
 html[data-theme='light'] .arves-dashboard [class~='dark:text-slate-300'] {

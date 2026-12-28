@@ -14,16 +14,15 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => (
-    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark'
-      ? 'dark'
-      : 'light'
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+      ? 'light'
+      : 'dark'
   ));
   const hydrated = useSyncExternalStore(
     () => () => undefined,
     () => true,
     () => false,
   );
-
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -31,11 +30,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   function setTheme(nextTheme: Theme) {
     setThemeState(nextTheme);
     document.documentElement.dataset.theme = nextTheme;
-    window.localStorage.setItem('arves-theme', nextTheme);
+    try {
+      window.localStorage.setItem('arves-theme', nextTheme);
+    } catch {
+      // Keep the selection for this session when storage is blocked.
+    }
   }
 
   const value = useMemo(() => ({
-    theme: hydrated ? theme : 'light',
+    theme: hydrated ? theme : 'dark',
     setTheme,
     toggleTheme: () => setTheme(theme === 'light' ? 'dark' : 'light'),
   }), [hydrated, theme]);
