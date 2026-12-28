@@ -1,5 +1,6 @@
 'use client';
 import { projectRequirements } from './project-requirements';
+import { consumeRequirementIntent } from './requirement-intent';
 
 import { FormEvent, useEffect, useState } from 'react';
 import { ApiError, dashboardApi } from './api';
@@ -125,6 +126,10 @@ export default function RequirementsPanel({ isOpen, onClose, onAuthFailure, page
         setProjects(response);
         if (response.length > 0) setSelectedProjectId(response[0].id);
         else setIsLoadingRequirements(false);
+        if (pageMode && consumeRequirementIntent(new URL(window.location.href), response, window.history)) {
+          setCreateError('');
+          setIsCreateOpen(true);
+        }
       })
       .catch((requestError: unknown) => {
         if (cancelled) return;
@@ -138,7 +143,7 @@ export default function RequirementsPanel({ isOpen, onClose, onAuthFailure, page
     return () => {
       cancelled = true;
     };
-  }, [isOpen, onAuthFailure, projectId, projectName]);
+  }, [isOpen, onAuthFailure, pageMode, projectId, projectName]);
 
   useEffect(() => {
     if (!isOpen || !selectedProjectId) return;
