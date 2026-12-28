@@ -24,6 +24,14 @@ class ClientSubmissionConflictError(ValueError):
     pass
 
 
+def _reviewable(project_id: uuid.UUID):
+    # Apply before counting, paging or loading a submission by ID. Drafts belong to the Client.
+    return (
+        ClientSubmission.project_id == project_id,
+        ClientSubmission.status.in_(("SUBMITTED", "UNDER_REVIEW", "REVIEWED")),
+    )
+
+
 def _submission_query():
     return select(ClientSubmission, User.full_name, User.email).join(User, User.id == ClientSubmission.client_user_id)
 
@@ -146,7 +154,7 @@ def list_project_submissions(
     offset: int = 0,
     limit: int = 100,
 ) -> tuple[list[tuple[ClientSubmission, str, str]], int]:
-    filters = [ClientSubmission.project_id == project_id]
+    filters = list(_reviewable(project_id))
     if status_filter:
         filters.append(ClientSubmission.status == status_filter)
     if search and search.strip():
@@ -168,7 +176,7 @@ def list_project_submissions(
 
 
 def get_engineer_submission(db: Session, project_id: uuid.UUID, submission_id: uuid.UUID, *, for_update: bool = False) -> tuple[ClientSubmission, str, str]:
-    statement = _submission_query().where(ClientSubmission.project_id == project_id, ClientSubmission.id == submission_id)
+    statement = _submission_query().where(*_reviewable(project_id), ClientSubmission.id == submission_id)
     if for_update:
         statement = statement.with_for_update()
     row = db.execute(statement).one_or_none()

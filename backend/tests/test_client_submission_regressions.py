@@ -7,6 +7,7 @@ import unittest
 import urllib.error
 import urllib.request
 import uuid
+from unittest.mock import patch
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -14,10 +15,52 @@ from sqlalchemy.orm import Session
 from app.core.security import hash_password
 from app.models.project_membership import ProjectMembership
 from app.models.user import CLIENT, REQUIREMENTS_ENGINEER, User
+from app.services import client_submission_service as service
 
 
 API_URL = os.getenv("ARVES_TEST_API_URL")
 DATABASE_URL = os.getenv("ARVES_TEST_DATABASE_URL")
+
+
+class ReviewVisibilityTests(unittest.TestCase):
+    def test_draft_privacy_and_paged_totals(self):
+        engine = create_engine("sqlite+pysqlite:///:memory:")
+        self.addCleanup(engine.dispose)
+        project_id = uuid.uuid4()
+        ids = []
+        with Session(engine) as db:
+            for model in (User, ProjectMembership, service.ClientSubmission):
+                model.__table__.create(engine)
+            for index, status in enumerate(("DRAFT", "SUBMITTED", "UNDER_REVIEW", "REVIEWED", "SUBMITTED")):
+                user, submission = uuid.uuid4(), uuid.uuid4()
+                ids.append((submission, user))
+                project = project_id if index < 4 else uuid.uuid4()
+                db.add(User(id=user, full_name=f"Client {index}", email=f"c{index}@example.com",
+                            password_hash="unused", role=CLIENT))
+                db.add(ProjectMembership(project_id=project, user_id=user, membership_role=CLIENT, is_active=True))
+                db.add(service.ClientSubmission(id=submission, project_id=project, client_user_id=user,
+                                                status=status, business_problem="private" if index == 0 else "shared"))
+            db.flush()
+            rows, total = service.list_project_submissions(db, project_id, sort="client", offset=1, limit=1)
+            self.assertEqual((total, rows[0][0].id), (3, ids[2][0]))
+            self.assertEqual(service.list_project_submissions(db, project_id, search="private")[1], 0)
+            self.assertEqual(service.list_project_submissions(db, project_id, search="shared")[1], 3)
+            for status in ("DRAFT", "SUBMITTED", "UNDER_REVIEW", "REVIEWED"):
+                self.assertEqual(service.list_project_submissions(db, project_id, status_filter=status)[1],
+                                 0 if status == "DRAFT" else 1)
+            draft, author = ids[0]
+            self.assertEqual(service.get_submission_for_client(db, project_id, draft, author).status, "DRAFT")
+            with self.assertRaises(service.ClientSubmissionNotFoundError):
+                service.get_submission_for_client(db, project_id, draft, ids[1][1])
+            for index in (0, 4):
+                with self.assertRaises(service.ClientSubmissionNotFoundError):
+                    service.get_engineer_submission(db, project_id, ids[index][0], for_update=True)
+            with patch.object(service, "change_review_status") as change:
+                for index in (1, 2, 3):
+                    row = service.get_engineer_submission(db, project_id, ids[index][0])
+                    service.open_submission_for_review(db, row, uuid.uuid4())
+                change.assert_called_once()
+                self.assertEqual(change.call_args.args[2], "UNDER_REVIEW")
 
 
 @unittest.skipUnless(API_URL and DATABASE_URL, "isolated API and database are required")
@@ -106,6 +149,16 @@ class ClientSubmissionRegressionTests(unittest.TestCase):
         self.assertEqual(first_status, 201); self.assertEqual(second_status, 201); self.assertEqual(first["id"], second["id"])
         status, updated = self._request("PATCH", f"/api/projects/{self.project_id}/client-submissions/{first['id']}", {"business_problem": "Updated problem"}, self.client_token)
         self.assertEqual(status, 200); self.assertEqual(updated["business_problem"], "Updated problem")
+        base = f"/api/projects/{self.project_id}/client-submissions/"
+        detail = base + first["id"]
+        self.assertEqual(self._request("GET", detail, token=self.client_token)[1]["business_problem"], "Updated problem")
+        for query in ("", "?status=DRAFT", "?search=Updated&sort=client&page_size=1"):
+            code, results = self._request("GET", base + query, token=self.engineer_token)
+            self.assertEqual(code, 200)
+            self.assertNotIn(first["id"], [item["id"] for item in results])
+        self.assertEqual(self._request("GET", detail, token=self.engineer_token)[0], 404)
+        self.assertEqual(self._request("POST", detail + "/open", token=self.engineer_token)[0], 404)
+        self.assertEqual(self._request("PATCH", detail + "/status", {"status": "UNDER_REVIEW"}, self.engineer_token)[0], 404)
 
     def test_submission_validates_required_fields_and_locks_content(self):
         _, draft = self._draft()

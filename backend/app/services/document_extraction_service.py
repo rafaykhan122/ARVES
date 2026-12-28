@@ -33,7 +33,7 @@ def validate_upload(filename: str | None, content_type: str | None, payload: byt
     if not payload:
         raise DocumentProcessingError("The uploaded document is empty.")
     if len(payload) > MAX_FILE_SIZE:
-        raise DocumentProcessingError(f"Documents must be smaller than {MAX_FILE_SIZE // (1024 * 1024)} MB.")
+        raise DocumentProcessingError(f"Documents must be at most {MAX_FILE_SIZE // (1024 * 1024)} MB.")
     if suffix == ".pdf" and not payload.startswith(b"%PDF"):
         raise DocumentProcessingError("The uploaded file is not a valid PDF.")
     if suffix == ".docx" and not payload.startswith(b"PK"):
@@ -70,7 +70,9 @@ def extract_text(payload: bytes, suffix: str) -> str:
     text = "\n".join(line.strip() for line in text.splitlines() if line.strip()).strip()
     if not text:
         raise DocumentProcessingError("The document contains no readable text. Scanned PDFs require OCR and are not supported yet.")
-    return text[:MAX_TEXT_LENGTH]
+    if len(text) > MAX_TEXT_LENGTH:
+        raise DocumentProcessingError(f"Extracted document text exceeds the {MAX_TEXT_LENGTH:,}-character limit.")
+    return text
 
 
 def _validated_fields(value: object) -> dict[str, str]:

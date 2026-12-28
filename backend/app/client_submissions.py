@@ -74,6 +74,27 @@ def _client_response(db: Session, submission, user: User) -> ClientSubmissionRes
     return _response(db, submission, user.full_name, user.email)
 
 
+def _document_root() -> Path:
+    return Path(os.getenv("ARVES_DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[1] / "storage"))).resolve()
+
+
+def _cleanup_new_document(target: Path | None, root: Path) -> None:
+    if not target:
+        return
+    try:
+        if target.exists():
+            target.unlink()
+        current = target.parent
+        while current != root and current.is_relative_to(root) and current.exists():
+            try:
+                current.rmdir()
+            except OSError:
+                break
+            current = current.parent
+    except OSError:
+        pass
+
+
 @router.post("/projects/{project_id}/client-submissions/", response_model=ClientSubmissionResponse, status_code=status.HTTP_201_CREATED)
 def create_client_submission_draft(
     project_id: uuid.UUID,
@@ -191,6 +212,7 @@ def upload_client_submission_document(
     db: Session = Depends(get_db),
 ):
     try:
+        committed = False
         submission = get_submission_for_client(db, project_id, submission_id, user.id)
         if submission.status != "DRAFT":
             raise ClientSubmissionConflictError("Only draft intakes can receive documents")
@@ -201,16 +223,32 @@ def upload_client_submission_document(
         suffix = validate_upload(document.filename, document.content_type, payload)
         extracted_text = extract_text(payload, suffix)
         extracted_fields, missing_fields, extraction_status = analyze_intake_text(extracted_text)
-        root = Path(os.getenv("ARVES_DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[1] / "storage"))).resolve()
+        root = _document_root()
         stored_name = f"{uuid.uuid4().hex}{suffix}"
         target = root / str(project_id) / str(submission.id) / stored_name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(payload)
         row = ClientSubmissionDocument(submission_id=submission.id, project_id=project_id, client_user_id=user.id, original_filename=Path(document.filename or "document").name[:255], stored_filename=str(target.relative_to(root)), content_type=document.content_type or "application/octet-stream", file_size=len(payload), extraction_status=extraction_status, extracted_text=extracted_text, extracted_fields=extracted_fields, missing_fields=missing_fields)
-        db.add(row); db.commit(); db.refresh(row)
+        db.add(row)
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            _cleanup_new_document(target, root)
+            raise
+        committed = True
+        db.refresh(row)
         return row
     except (DocumentProcessingError, ClientSubmissionNotFoundError, ClientSubmissionConflictError) as error:
+        db.rollback()
+        if 'target' in locals() and not committed:
+            _cleanup_new_document(target, root)
         raise HTTPException(status_code=422 if isinstance(error, DocumentProcessingError) else 404 if isinstance(error, ClientSubmissionNotFoundError) else 409, detail=str(error)) from error
+    except Exception as error:
+        db.rollback()
+        if 'target' in locals() and not committed:
+            _cleanup_new_document(target, root)
+        raise HTTPException(status_code=500, detail="The document could not be saved. Please try again.") from error
 
 
 @router.delete("/projects/{project_id}/client-submissions/{submission_id}/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -228,13 +266,28 @@ def delete_client_submission_document(
         row = db.scalar(select(ClientSubmissionDocument).where(ClientSubmissionDocument.id == document_id, ClientSubmissionDocument.submission_id == submission.id, ClientSubmissionDocument.client_user_id == user.id))
         if not row:
             raise HTTPException(status_code=404, detail="Document not found")
-        root = Path(os.getenv("ARVES_DOCUMENT_STORAGE_DIR", str(Path(__file__).resolve().parents[1] / "storage"))).resolve()
+        root = _document_root()
         target = (root / row.stored_filename).resolve()
+        deleted_bytes = None
         if target.is_relative_to(root) and target.exists():
+            deleted_bytes = target.read_bytes()
             target.unlink()
-        db.delete(row); db.commit()
+        try:
+            db.delete(row)
+            db.commit()
+        except Exception:
+            db.rollback()
+            if deleted_bytes is not None and not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(deleted_bytes)
+            raise
     except ClientSubmissionNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+    except HTTPException:
+        raise
+    except Exception as error:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="The document could not be removed. Please try again.") from error
 
 
 @router.patch("/projects/{project_id}/client-submissions/{submission_id}/status", response_model=ClientSubmissionResponse)
