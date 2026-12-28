@@ -57,6 +57,7 @@ Thumbs.db
 **/playwright-report/
 **/test-results/
 # Disposable isolated-run output is generated only when the regression runner runs.
+/audit/isolated-runs/
 docs/audit/runs/isolated-runs/
 *.tsbuildinfo
 
