@@ -9,10 +9,10 @@ import { Resource, card, root, type Project } from '../../resources';
 import ClientRequirementsIntake from '../../client-requirements-intake';
 import ClientClarifications from '../../client-clarifications';
 import ProjectActivityPanel from '../../../../dashboard/project-activity-panel';
+import { openClarifications, overviewAction, type SubmissionState } from '../../workspace-state';
 
 type Section = 'overview' | 'intake' | 'clarifications' | 'activity';
 const sections: { id: Section; label: string }[] = [{ id: 'overview', label: 'Overview' }, { id: 'intake', label: 'Requirements Intake' }, { id: 'clarifications', label: 'Clarifications' }, { id: 'activity', label: 'Activity' }];
-type SubmissionState = { id: string; status: 'DRAFT' | 'SUBMITTED' | 'UNDER_REVIEW' | 'REVIEWED' };
 
 function statusLabel(status: string) { return status === 'on_hold' ? 'On hold' : status.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()); }
 function TabIcon({ name }: { name: Section }) { const paths = { overview: <><rect height="16" rx="2" width="17" x="3.5" y="4" /><path d="M8 8h8M8 12h5M8 16h3" /></>, intake: <><path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4" /><path d="M9 12h6M9 16h5" /></>, clarifications: <><path d="M5 5.5h14v10H9l-4 3v-13Z" /><path d="M8 9h8M8 12h5" /></>, activity: <><rect height="16" rx="2" width="17" x="3.5" y="4" /><path d="M8 8h8M8 12h5M8 16h3" /></> }; return <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">{paths[name]}</svg>; }
@@ -20,7 +20,7 @@ function readHash(): Section { const value = window.location.hash.replace('#', '
 
 export default function Details() {
   const { projectId } = useParams<{ projectId: string }>();
-  return <section className="w-full min-w-0 pb-8"><Resource<Project> path={'/api/client/projects/' + encodeURIComponent(projectId)}>{(project) => <ProjectWorkspace project={project} />}</Resource></section>;
+  return <section className="w-full min-w-0 pb-8"><Resource<Project> path={'/api/client/projects/' + encodeURIComponent(projectId)}>{(project) => <ProjectWorkspace key={project.id} project={project} />}</Resource></section>;
 }
 
 function ProjectWorkspace({ project }: { project: Project }) {
@@ -34,15 +34,37 @@ function ProjectWorkspace({ project }: { project: Project }) {
 
 function ProjectOverview({ projectId }: { projectId: string }) {
   const [submission, setSubmission] = useState<SubmissionState | null>(null);
-  const [openCount, setOpenCount] = useState(0);
+  const [questions, setQuestions] = useState<{ id: string; count: number | null }>();
+  const openCount = !submission || submission.status === 'DRAFT' ? 0
+    : questions?.id === submission.id ? questions.count : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const requestId = useRef(0);
-  async function load() { const current = ++requestId.current; setError(''); try { const submissions = await dashboardApi<SubmissionState[]>(`/api/projects/${projectId}/client-submissions/`); const next = submissions[0] || null; let count = 0; if (next) { const clarifications = await dashboardApi<{ status: string }[]>(`/api/projects/${projectId}/clarifications/?submission_id=${encodeURIComponent(next.id)}`); count = clarifications.filter((item) => item.status === 'OPEN').length; } if (current === requestId.current) { setSubmission(next); setOpenCount(count); } } catch (requestError: unknown) { if (current === requestId.current) setError(requestError instanceof ApiError ? requestError.message : 'Project status could not be loaded.'); } finally { if (current === requestId.current) setLoading(false); } }
-  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function load() {
+    const current = ++requestId.current;
+    const base = `/api/projects/${projectId}`;
+    try {
+      const items = await dashboardApi<SubmissionState[]>(`${base}/client-submissions/`);
+      if (current !== requestId.current) return;
+      const next = items[0] ?? null;
+      setSubmission(next);
+      setError('');
+      setLoading(false);
+      const count = await openClarifications(next, id =>
+        dashboardApi<{ status: string }[]>(`${base}/clarifications/?submission_id=${encodeURIComponent(id)}`));
+      if (current === requestId.current && next) setQuestions({ id: next.id, count });
+    } catch (requestError) {
+      if (current === requestId.current) {
+        setError(requestError instanceof ApiError ? requestError.message : 'Project status could not be loaded.');
+      }
+    } finally {
+      if (current === requestId.current) setLoading(false);
+    }
+  }
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => { requestId.current++; window.clearTimeout(timer); }; }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
   useCollaborationPolling(() => load(), { dependencyKey: `overview:${projectId}`, intervalMs: 8000 });
   if (loading) return <p className={`${card} mt-6 text-sm text-slate-400`} role="status">Loading project status…</p>;
   if (error) return <p className={`${card} mt-6 text-sm text-red-200`} role="alert">{error}<button className="ml-3 font-semibold underline" onClick={() => { setLoading(true); void load(); }} type="button">Retry</button></p>;
-  const action = !submission ? ['Start intake', 'intake'] : submission.status === 'DRAFT' ? ['Continue intake', 'intake'] : openCount ? ['Answer questions', 'clarifications'] : null;
-  return <section className={`${card} mt-6`}><h2 className="text-xl font-bold text-slate-100">Project overview</h2><dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Intake status</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{submission ? submission.status.replace('_', ' ').toLowerCase() : 'Not started'}</dd></div><div><dt className="text-xs text-slate-500">Open clarifications</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{openCount}</dd></div><div><dt className="text-xs text-slate-500">Next action</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{action ? action[0] : submission?.status === 'REVIEWED' ? "You're all caught up." : 'Waiting for review'}</dd></div></dl>{action && <button className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500" onClick={() => { history.pushState(null, '', `#${action[1]}`); window.dispatchEvent(new HashChangeEvent('hashchange')); }} type="button">{action[0]}</button>}</section>;
+  const action = overviewAction(submission, openCount);
+  return <section className={`${card} mt-6`}><h2 className="text-xl font-bold text-slate-100">Project overview</h2><dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Intake status</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{submission ? submission.status.replace('_', ' ').toLowerCase() : 'Not started'}</dd></div><div><dt className="text-xs text-slate-500">Open clarifications</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{openCount ?? 'Unavailable'}</dd></div><div><dt className="text-xs text-slate-500">Next action</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{action ? action[0] : openCount === null ? 'Check clarifications' : submission?.status === 'REVIEWED' ? "You're all caught up." : 'Waiting for review'}</dd></div></dl>{action && <button className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500" onClick={() => { history.pushState(null, '', `#${action[1]}`); window.dispatchEvent(new HashChangeEvent('hashchange')); }} type="button">{action[0]}</button>}</section>;
 }

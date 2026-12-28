@@ -71,6 +71,7 @@ export default function SwitchProfilePage() {
         setSessionAccessToken(responseBody.access_token);
         saveAuthenticatedAccount({ user_id: responseBody.user_id, full_name: responseBody.full_name, email: responseBody.email, role: responseBody.role });
         setPassword('');
+        window.dispatchEvent(new Event('arves-account-changed'));
         router.replace(workspaceFor(responseBody.role));
         return;
       }
