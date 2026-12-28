@@ -176,7 +176,7 @@ export default function ProfilePanel({ isOpen, onClose, onAuthFailure, onUserUpd
     <div className={pageMode ? 'min-w-0' : 'fixed inset-0 z-50 flex min-w-0 items-center justify-center overflow-y-auto bg-slate-950/75 p-4 backdrop-blur-sm'}>
       <section aria-labelledby="profile-panel-title" aria-modal={pageMode ? undefined : true} className={pageMode ? 'w-full min-w-0' : 'max-h-[92vh] w-full min-w-0 max-w-2xl overflow-x-hidden overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#0b1729] p-6 shadow-2xl sm:p-8'} role={pageMode ? undefined : 'dialog'}>
         <div className="flex min-w-0 items-start justify-between gap-4">
-          <div className="min-w-0"><h1 className={pageMode ? 'break-words text-3xl font-bold text-slate-900 dark:text-slate-100' : 'mt-2 truncate text-2xl font-bold text-slate-900 dark:text-slate-100'} id="profile-panel-title">Profile</h1></div>
+          <div className="min-w-0"><h1 className={pageMode ? 'dashboard-page-title break-words' : 'mt-2 truncate text-2xl font-bold text-slate-900 dark:text-slate-100'} id="profile-panel-title">Profile</h1></div>
           {!pageMode && <button aria-label="Close profile" className="rounded-lg p-2 text-slate-400 hover:bg-white/[0.06] hover:text-white" onClick={onClose} type="button">×</button>}
         </div>
 
