@@ -1,6 +1,25 @@
 ﻿# ARVES Requirements Register
 
-## Phase A â€” Step 03: Premium SaaS Public Onboarding Selection
+## Current implementation and acceptance
+
+This index describes the integration baseline after the theme initialization change. It is a source review, **not a new acceptance run**. See the [project roadmap](project-overview.md), [audit evidence index](audit/README.md) and [current testing instructions](../CONTRIBUTING.md#windows-isolated-regression).
+
+| Scope | Implementation | Acceptance boundary |
+| --- | --- | --- |
+| Phase A, Steps 03–04 | Onboarding, shared signup and entry routing exist. | Earlier checks cover the listed flows, not all current routes. |
+| Phase A, Steps 05–06 | Email verification, project invitations and workspace foundations exist. | Core scope accepted in the dated records below. Legacy profile behavior, institutional delivery and broader criteria are not covered by that verdict. |
+| Phase A, Steps 07–10 | Invitation acceptance, role routing and Engineer and Client workspaces exist. | Step 07 lists verified scenarios. Later results are specific to their recorded runs. See Step 11 carry-forward items below. |
+| Phase B, intake and review | Clients save drafts and submit intake with documents. Engineers review submitted work. | B1 and review references are historical evidence. There is no separate B2 acceptance verdict inferred here. |
+| Phase B, B3–B4 | Human clarification and responses, notifications, activity and polling exist. | Full cross-user synchronization remains unverified by this review. Do not equate human clarification with planned AI assistance. |
+| Later roadmap | Formal Client validation, AI assistance and downstream deliverables remain goals. | No acceptance claim. |
+
+**Deferred verification:** Keep outstanding multi-tab and session scenarios, accessibility, browser coverage, large datasets and cross-user behavior open until a dated result closes each item. A draft PR or supplied patch does not establish acceptance.
+
+## Historical records
+
+Records below retain their original order, identifiers, limitations and verdicts. “Current”, “latest” and test totals refer to the individual record, not today's repository. Old paths, ports and commands are evidence, not setup instructions. Use the [migration map](architecture/structure-migration-map.md) for historical paths. Never reproduce an old run against a production database.
+
+## Phase A Step 03 — Premium SaaS Public Onboarding Selection
 
 | ID | Approved behavior | Source files | Acceptance / verification |
 |---|---|---|---|
@@ -18,11 +37,11 @@
 - Backend Phase A Step 02 live regression command: `python -m unittest discover -s tests -p "test_*regressions.py" -v` with isolated `ARVES_TEST_API_URL` and `ARVES_TEST_DATABASE_URL`.
 - Browser evidence: captured during Step 03 validation for default, Engineer-selected, Client-selected, responsive, dark-theme, keyboard-focus, and reduced-motion states.
 - Refinement evidence: duplicate sign-in navigation removed; Client return action reads `Back to account selection`; compact form-first layout applies through tablet widths; dark-mode unselected/disabled states use explicit contrast tokens.
-- Final refinement browser run: production server at `http://localhost:3001`; light and dark themes passed at 320Ã—667, 390Ã—844, 768Ã—1024, 1024Ã—768, 1280Ã—720, 1440Ã—900, and 1920Ã—1080 with no horizontal overflow. Form-first ordering was observed below 1024px; desktop split layout remained at 1024px and above.
+- Final refinement browser run: production server at `http://localhost:3001`; light and dark themes passed at 320×667, 390×844, 768×1024, 1024×768, 1280×720, 1440×900, and 1920×1080 with no horizontal overflow. Form-first ordering was observed below 1024px; desktop split layout remained at 1024px and above.
 - Final interaction evidence: one sign-in link in each applicable state, Engineer selection enables signup, Client selection shows invitation instructions, `Back to account selection` restores the choices, keyboard focus remains visible, 200% zoom has no horizontal overflow, and reduced-motion computes `transition: none`.
 - Responsive closure evidence: at widths up to 420px, panel/card padding and icon geometry are compacted; at 359px and below, card descriptions use a stacked full-width row to prevent narrow word-by-word wrapping. Complete viewport screenshots and measurements were captured for all required light/dark viewport sizes.
 - Clipping investigation: exact `localhost:3001` production captures reported `scrollWidth === clientWidth` at every requested viewport, so the application has no right-side layout clipping. The earlier `127.0.0.1` capture reported scaled CSS widths because that browser origin retained a prior zoom level; fresh exact-origin captures were used for final evidence.
-- Narrow action evidence: at 320Ã—667, the default Engineer action bottom is y=656, fully within the viewport; the page remains naturally scrollable for the complete onboarding content.
+- Narrow action evidence: at 320×667, the default Engineer action bottom is y=656, fully within the viewport; the page remains naturally scrollable for the complete onboarding content.
 - Remaining dependency: invitation generation, delivery, and acceptance belong to a later phase.
 
 ### Step 05 closure evidence
@@ -33,7 +52,7 @@
 - Final closure audit: `arves_db` remains at `c9d8e7f6a5b4` with 39 users, 11 projects, 4 requirements, 63 notifications, 0 memberships, 67 refresh sessions, and 18 password-reset tokens. Port 8000 still returned HTTP 200 health and its owning process was not inspectable/stoppable from this session, so migration safety could not be established.
 - Final migration closure: after service shutdown was independently confirmed, `d0e9f7a6b5c4` was applied to `arves_db`; Alembic reports `d0e9f7a6b5c4 (head)` and `alembic check` reports no new operations. Post-migration counts remain users 39, projects 11, requirements 4, notifications 63, memberships 0, refresh sessions 67, password-reset tokens 18; all 39 existing users are `legacy`.
 - Step 06 migration closure: fresh `arves_db` snapshot recorded users 43, projects 11, requirements 4, notifications 63, memberships 0, refresh sessions 70, password-reset tokens 18, and email-verification tokens 7. Backup archive was 48,060 bytes and restored successfully into isolation. `d1f0a8b7c6d5` was applied non-destructively; post-migration counts are unchanged, `project_invitations` exists empty, Alembic is at head, and `alembic check` passes.
-- Step 06 runtime readiness: invitation management route is included in the production build and resolves at `/dashboard/projects/invitations`; the My Projects page now exposes `Manage client invitations â†’`; the invitation API routes are registered; project-card deletion now uses a trash/delete icon while preserving the existing confirmation and authorization behavior.
+- Step 06 runtime readiness: invitation management route is included in the production build and resolves at `/dashboard/projects/invitations`; the My Projects page now exposes `Manage client invitations →`; the invitation API routes are registered; project-card deletion now uses a trash/delete icon while preserving the existing confirmation and authorization behavior.
 - Approved sidebar architecture: WORKSPACE = Overview, My Projects, Create New Project, Requirements; ACCOUNT = Notifications, Profile. Create New Project remains a first-class navigation item and shares the existing project creation workflow with the Projects page.
 - Overview refinement: Requirement Analysis now contains the real classification bar chart, exact total requirement count, and description `Distribution of requirements across your workspace.` Requirement Health remains a separate status/quality section; no AI or fabricated analytics were added.
 - Overview visual completion: Quick Actions, Project Status, Requirement Analysis, Requirement Health, Recent Projects, and Recent Activity now share the KPI content boundaries. The status donut uses real project counts with equal-width status blocks; Quick Actions use distinct SVG icons with a solid primary Create New Project action; requirement health uses semantic 2x2 status blocks; recent records use folder/event icons and persisted timestamps. No decorative or fabricated activity was added.
@@ -42,16 +61,16 @@
 - Workspace completion correction: the workspace header now uses a folder-open icon, My Projects breadcrumb, header edit action, and iconized tabs. Overview contains project-scoped KPI, description, progress, and collaboration sections; Members & Invitations separates active members from invitation records; Requirements uses the workspace project context and five status summary cards while preserving the global selector on the global Requirements page.
 - Final acceptance execution: current services remained untouched; backend health returned HTTP 200 and frontend `/login` returned HTTP 200. Fresh backend regression collection found 17 tests, all skipped because isolated `ARVES_TEST_API_URL`, `ARVES_TEST_DATABASE_URL`, and SMTP capture configuration were not supplied. Python compilation/import, frontend ESLint, TypeScript, production build, and `git diff --check` passed. Live authenticated Step 05/06 acceptance remains unexecuted pending isolated test infrastructure and Engineer browser credentials.
 - Reusable isolated runner: `scripts/Run-ArvesIsolatedRegression.ps1` now allocates non-production ports, guards `arves_db`, applies migrations, configures SMTP capture, proves an application-generated email, runs the live suites, optionally starts an isolated frontend, and cleans up owned resources. Execution on 2026-12-11 reached the fallback PostgreSQL cluster but Windows `initdb`/`pg_ctl` failed with restricted-token errors 87/3; no isolated tests ran. Step 05 and Step 06 remain unaccepted pending PostgreSQL test-cluster permissions or an operator-provided isolated database.
-- Pre-created database mode: the runner now accepts `-UseExistingDatabase -TestDatabaseName arves_test_regression -TestDatabaseUser arves_test_runner -TestDatabaseHost 127.0.0.1 -TestDatabasePort 5432`, prompts for the password without logging it, verifies `current_database()|current_user`, preserves the database during cleanup, and runs migrations/tests against that identity. New executable suites collect 10 invitation tests (`INV-T01`â€“`INV-T10`) and 8 workspace tests (`PW-T01`â€“`PW-T08`); execution remains pending the operator's local password prompt.
+- Pre-created database mode: the runner now accepts `-UseExistingDatabase -TestDatabaseName arves_test_regression -TestDatabaseUser arves_test_runner -TestDatabaseHost 127.0.0.1 -TestDatabasePort 5432`, prompts for the password without logging it, verifies `current_database()|current_user`, preserves the database during cleanup, and runs migrations/tests against that identity. New executable suites collect 10 invitation tests (`INV-T01`–`INV-T10`) and 8 workspace tests (`PW-T01`–`PW-T08`); execution remains pending the operator's local password prompt.
 - Runner defect correction: `Start-IsolatedProcess` previously named its parameter `$args`, colliding with PowerShell's automatic `$args` variable and yielding a null `Start-Process -ArgumentList` immediately after migrations. It now uses an explicit `$argumentList`, validates arguments, reports startup stage/source line on failure, and safely cleans up only owned processes. Contract test: `scripts/Test-Run-ArvesIsolatedRegression.ps1` passed.
 - Runner HTTP 422 correction: the application-email probe used `@example.test`, which Pydantic `EmailStr` rejects as a special-use domain. The probe now uses `@example.com`; health checking and email probing have separate stages, and sanitized HTTP response-body diagnostics are emitted for future validation failures. New live fixtures also use valid non-special email domains.
 - Runner SMTP correction: the backend was configured with the allocated `$smtpPort`, but the capture helper remained on its default port because `SMTP_CAPTURE_PORT` was not forwarded. The runner now sets both variables, waits for SMTP TCP readiness, and preserves sanitized backend/SMTP logs after failed runs. Independent actual `send_email_verification_email` submission to the local capture server passed on 2026-12-11; full isolated database runner execution remains pending the operator password.
 - SMTP authentication correction: the isolated backend inherited a non-empty SMTP username from the dotenv environment and attempted `smtp.login()` against the unauthenticated capture server, producing `SMTPNotSupportedError`. Added backward-compatible `SMTP_AUTH_ENABLED` and `SMTP_USE_SSL` handling; the runner explicitly sets both to `false`. Configuration tests passed 3/3, and an actual email-service submission with inherited-looking credentials plus explicit auth disablement was captured successfully.
 - Invitation resend regression correction: immediate resend HTTP 429 is intentional under the 60-second cooldown. `INV-T07` now asserts immediate 429, ages only its synthetic fixture in the isolated database, then verifies eligible HTTP 200 resend, token-hash rotation, accepted delivery, and a newly captured email. The runner disables pytest cache writes with `-p no:cacheprovider`.
 - Operator-executed isolated acceptance evidence: `Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase` completed with 38 passed, 0 failed, and 0 skipped in 47.99 seconds against `arves_test_regression` as `arves_test_runner`. Coverage composition: 17 existing authentication/authorization/email-verification tests, 3 SMTP configuration tests, 10 INV tests, and 8 PW workspace/member/requirements tests. Migrations completed through `d1f0a8b7c6d5`; isolated backend, SMTP capture, and application-generated email probe all succeeded.
-- Current verified regression baseline â€” 2026-12-11: the operator executed `Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase -WithBrowser` successfully. Backend: 38 passed in 8.27 seconds. Playwright: 14 passed in approximately 1.6 minutes. Combined result: 52 passed, 0 failed, 0 skipped. Token length was 64, persisted token hash matched, verification API returned HTTP 200, isolated database identity and SMTP capture were verified, and the runner completed successfully. This supersedes the historical 12-passed/2-failed browser result; that result remains historical only.
+- Current verified regression baseline — 2026-12-11: the operator executed `Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase -WithBrowser` successfully. Backend: 38 passed in 8.27 seconds. Playwright: 14 passed in approximately 1.6 minutes. Combined result: 52 passed, 0 failed, 0 skipped. Token length was 64, persisted token hash matched, verification API returned HTTP 200, isolated database identity and SMTP capture were verified, and the runner completed successfully. This supersedes the historical 12-passed/2-failed browser result; that result remains historical only.
 - Supported runner modes: backend-only/default (`-UseExistingDatabase`), combined backend plus browser (`-UseExistingDatabase -WithBrowser`), browser-only targeted execution (`-UseExistingDatabase -BrowserOnly -BrowserGrep "E2E-07"`), targeted browser filtering (`-BrowserGrep "E2E-02|E2E-07"`), and token-only diagnostics (`-UseExistingDatabase -TokenDiagnostic`). All modes preserve the isolated database identity guard, SMTP capture, hidden password prompt, non-production ports, and owned-process cleanup.
-- Acceptance mapping: the 17 legacy tests cover auth invalidation, role injection, ownership isolation, membership authorization, unverified login, token inspection/confirmation/replay, duplicate signup, resend rate limiting, and concurrent confirmation. INV-T01â€“T10 cover owner creation, capture, hashed storage, duplicates, validation, cross-project authorization, cooldown plus eligible resend/token rotation, revocation, no membership activation, and unauthorized listing. PW-T01â€“T08 cover project persistence/ID scoping, requirement isolation/CRUD/filter requests, unauthorized access, owner role/date semantics, member isolation, and invalid-token rejection.
+- Acceptance mapping: the 17 legacy tests cover auth invalidation, role injection, ownership isolation, membership authorization, unverified login, token inspection/confirmation/replay, duplicate signup, resend rate limiting, and concurrent confirmation. INV-T01–T10 cover owner creation, capture, hashed storage, duplicates, validation, cross-project authorization, cooldown plus eligible resend/token rotation, revocation, no membership activation, and unauthorized listing. PW-T01–T08 cover project persistence/ID scoping, requirement isolation/CRUD/filter requests, unauthorized access, owner role/date semantics, member isolation, and invalid-token rejection.
 - Historical browser blocker (superseded by the current baseline): the earlier `-WithBrowser` implementation did not execute an automated browser suite. This was resolved before the current operator run; the current 14 Playwright scenarios passed.
 - Playwright E2E infrastructure: `@playwright/test`, `playwright.config.ts`, and `e2e/project-workspace.spec.ts` are now installed/configured. Chromium was installed into the local Playwright browser path; discovery reports 1 authenticated workspace test. `-WithBrowser` now propagates `NEXT_PUBLIC_API_URL`, verifies the Playwright package, and executes browser tests after backend regressions. Browser execution has not yet been run against an isolated live database, so browser acceptance remains outstanding.
 - Next.js E2E isolation correction: the isolated frontend now receives `ARVES_NEXT_DIST_DIR=.next-e2e-<port>` through `next.config.ts`, while the operator frontend continues using `.next`. An independent smoke run on port 3004 returned HTTP 200 for `/login` while the existing frontend on port 3000 also returned HTTP 200; the isolated process and generated directory were then cleaned up.
@@ -74,28 +93,28 @@
 - Dedicated and existing live regression suites: 17 passed, 0 failed, 0 skipped in the corrected isolated SMTP/database run.
 - Remaining acceptance blockers: full browser navigation through a captured verification URL without token exposure, expired-link browser recovery, legacy-account user-facing verification, and production SMTP delivery.
 
-### Current acceptance audit â€” December 11, 2026
+### Current acceptance audit — December 11, 2026
 
-#### Step 05 â€” Email Verification
+#### Step 05 — Email Verification
 
 - EMAIL-001 through EMAIL-007: each registered requirement has supporting implementation and execution evidence from the 38 backend tests, the token diagnostic, the captured application email, and the 14 authenticated Playwright scenarios.
 - Verified: Engineer signup creates a pending account; token capture and hash integrity; explicit confirmation; verified login; invalid/replayed token protection; resend restrictions; authentication/authorization compatibility; token URL cleanup; SMTP capture and isolated delivery.
 - Remaining unverified coverage: a fresh user-facing legacy-account Profile verification browser workflow, and university-domain external deliverability. Previously recorded Gmail delivery evidence remains valid and is not generalized to university recipients.
 - **Verdict: Accepted for the implemented Step 05 core scope, with the legacy Profile workflow and university deliverability retained as explicit non-blocking verification gaps.**
 
-#### Step 06 â€” Project Invitations and Workspace
+#### Step 06 — Project Invitations and Workspace
 
-- INV-T01â€“INV-T10 and PW-T01â€“PW-T08: verified through the 38-test backend suite, including project ownership, invitation creation/capture, hashed token persistence, duplicate prevention, cooldown/eligible resend, revocation, no membership activation, requirement CRUD/isolation, member ownership/date semantics, and unauthorized access.
+- INV-T01–INV-T10 and PW-T01–PW-T08: verified through the 38-test backend suite, including project ownership, invitation creation/capture, hashed token persistence, duplicate prevention, cooldown/eligible resend, revocation, no membership activation, requirement CRUD/isolation, member ownership/date semantics, and unauthorized access.
 - Browser evidence: all 14 Playwright scenarios passed, including Engineer onboarding, verification, login, project creation/workspace redirect, workspace tab navigation and refresh, Members & Invitations, contextual Requirements, project-scoped creation, theme, and responsive overflow checks.
 - Manual invitation evidence remains recorded for recipient/project/role/expiration, resend, replacement email, revocation, and transitional invitation routing. Step 07 acceptance/registration/membership activation was not implemented or tested.
-- Remaining comprehensive coverage: criteria beyond the implemented INV-T01â€“T10 and PW-T01â€“PW-T08 automated suites are retained for Phase A Step 11 audit; they are not inferred as passed from the 52-test total.
+- Remaining comprehensive coverage: criteria beyond the implemented INV-T01–T10 and PW-T01–PW-T08 automated suites are retained for Phase A Step 11 audit; they are not inferred as passed from the 52-test total.
 - **Verdict: Accepted for the implemented Step 06 core scope and all currently executable acceptance coverage, with comprehensive unimplemented/future audit criteria explicitly deferred to Step 11.**
 
 #### Step 07 readiness (historical Step 06 gate)
 
 The project is ready to begin Step 07 development: Client Invitation Acceptance and Registration. No Step 07 functionality was included in that baseline. See the Step 07 record below for later evidence. Outstanding Step 05/06 verification dependencies remain documented and must not be silently treated as Step 07 functionality.
 
-## Phase A â€” Step 06: Project Invitations
+## Phase A Step 06 — Project Invitations
 
 Invitation persistence/API foundations were added in the current implementation pass, but the Step 06 migration, SMTP-backed browser verification, and Engineer project-interface integration remain pending acceptance. No Client acceptance or membership activation was implemented.
 
@@ -106,7 +125,7 @@ Invitation persistence/API foundations were added in the current implementation 
 - Migration `d1f0a8b7c6d5` was not applied because the backend listener on port 8000 is supervised and respawns after targeted termination. Safe writer quiescence cannot currently be established.
 - Required operator resolution: stop the supervisor/service owning backend PID 3332 and its associated backend process tree, then verify `netstat -ano | findstr :8000` produces no LISTENING entry before rerunning the migration.
 
-## Phase A â€” Step 04: Shared Signup Integration and Public Entry Routing
+## Phase A Step 04 — Shared Signup Integration and Public Entry Routing
 
 | ID | Approved behavior | Source files | Acceptance / verification |
 |---|---|---|---|
@@ -119,12 +138,12 @@ Invitation persistence/API foundations were added in the current implementation 
 
 ### Step 04 verification record
 
-- Live isolated backend suite: `python -m unittest discover -s tests -p "test_*regressions.py" -v` â€” 11 passed, 0 failed, 0 skipped.
+- Live isolated backend suite: `python -m unittest discover -s tests -p "test_*regressions.py" -v` — 11 passed, 0 failed, 0 skipped.
 - UI-created Engineer persisted as `REQUIREMENTS_ENGINEER` in the isolated database, then was removed.
 - Client fixture was isolated, used to verify safe root/dashboard handling, then removed.
 - Temporary PostgreSQL cluster and backend were shut down and deleted; application data was not modified.
 
-## Phase A â€” Step 05: Secure Email Verification System and Signup Integration
+## Phase A Step 05 — Secure Email Verification System and Signup Integration
 
 | ID | Approved behavior | Source files | Acceptance / verification |
 |---|---|---|---|
@@ -134,7 +153,7 @@ Invitation persistence/API foundations were added in the current implementation 
 | EMAIL-004 | Verification email uses configured branded HTML and plain-text SMTP delivery. | `backend/app/services/email_service.py` | Local SMTP capture contained a verification link and both HTML/plain-text parts. |
 | EMAIL-005 | Verification resend is rate-limited and generic. | `backend/app/main.py`, `src/app/check-email/page.tsx` | Resend endpoint and Check your email UI are implemented without account-enumerating responses. |
 | EMAIL-006 | Verification states are represented by functional branded frontend routes. | `src/app/check-email/page.tsx`, `src/app/verify-email/page.tsx` | Check email and invalid-link browser states rendered in production. |
-| EMAIL-007 | Signup messaging accurately describes requirements work. | `src/app/signup/page.tsx` | Signup uses â€œCreate your Engineer accountâ€ and requirements-focused supporting copy. |
+| EMAIL-007 | Signup messaging accurately describes requirements work. | `src/app/signup/page.tsx` | Signup uses “Create your Engineer account” and requirements-focused supporting copy. |
 
 ### Step 05 verification record
 
@@ -147,7 +166,7 @@ Invitation persistence/API foundations were added in the current implementation 
 - Verified login: HTTP 200.
 - Remaining dependency: external production SMTP delivery was not tested; only local SMTP capture was verified.
 
-## Phase A Step 07 â€” Client invitation acceptance
+## Phase A Step 07 — Client invitation acceptance
 
 Baseline: retain the operator's 38 backend + 14 Playwright passes above and all previously identified Step 11 coverage gaps. Step 07 does not add a Client dashboard or change Engineer signup authorization.
 
@@ -160,7 +179,7 @@ Baseline: retain the operator's 38 backend + 14 Playwright passes above and all 
 | ACC-005 | New Client email ownership is proved by possession of the still-valid secret delivered to that exact address plus explicit confirmation. No existing account's verification state is changed. Invitation proof does not issue access or refresh tokens. |
 | ACC-006 | The Engineer workspace reads the persisted accepted status and active Client membership, role and join date; the overview excludes accepted invitations from pending counts. Clients remain restricted from Engineer operations and unrelated projects. |
 | ACC-007 | New email links use a fragment so the browser does not send the token in the initial HTTP request. Previously mailed query links remain readable. Both forms are removed from history on capture. The secret remains only in tab memory during shared login; a full reload before acceptance requires reopening the email. Existing Client sign-in alone never accepts. |
-| ACC-008 | Branded, responsive recipient page supports inspection, read-only email, password confirmation, explicit acceptance, wrong-account recovery and a truthful success state. No Step 08â€“11 feature is implied. |
+| ACC-008 | Branded, responsive recipient page supports inspection, read-only email, password confirmation, explicit acceptance, wrong-account recovery and a truthful success state. No Step 08–11 feature is implied. |
 
 **Source and data decisions.** Recipient routes: [invitation_acceptance.py](../backend/app/invitation_acceptance.py), mounted in [main.py](../backend/app/main.py). Request contracts: [auth.py](../backend/app/schemas/auth.py), [invitation.py](../backend/app/schemas/invitation.py). Lifecycle and delivery: [invitation_service.py](../backend/app/services/invitation_service.py), [email_service.py](../backend/app/services/email_service.py). No schema change: reused accepted_at, the membership timestamps, existing foreign keys and uniqueness constraints. No application migration or real invitation use required.
 
@@ -177,7 +196,7 @@ Operator commands from repository root (password entered at the existing hidden 
 .\scripts\Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase -BrowserOnly -BrowserGrep 'STEP07'
 ~~~
 
-**Final isolated runtime result â€” December 11, 2026.** Executed the combined runner with -WithBrowser against disposable PostgreSQL. Backend: **40 passed in 62.90 s**. Playwright: **16 passed in 2.3 min**. Total: **56 passed, 0 failed, 0 skipped**; runner exit 0. All original 52 tests ran alongside the four new scenarios. SMTP capture and the verification-token diagnostic succeeded (length 64, stored hash match, HTTP 200). The API ran on 8009, SMTP on 8027 and frontend on 3010. No migration was introduced or applied to arves_db. ESLint, TypeScript (no emit), Python compilation, runner contract checks and git diff whitespace validation passed.
+**Final isolated runtime result — December 11, 2026.** Executed the combined runner with -WithBrowser against disposable PostgreSQL. Backend: **40 passed in 62.90 s**. Playwright: **16 passed in 2.3 min**. Total: **56 passed, 0 failed, 0 skipped**; runner exit 0. All original 52 tests ran alongside the four new scenarios. SMTP capture and the verification-token diagnostic succeeded (length 64, stored hash match, HTTP 200). The API ran on 8009, SMTP on 8027 and frontend on 3010. No migration was introduced or applied to arves_db. ESLint, TypeScript (no emit), Python compilation, runner contract checks and git diff whitespace validation passed.
 
 **Verdict:** Step 07 implemented and verified for the listed isolated runtime scenarios. This is not a production Gmail rerun or an exhaustive accessibility certification of the recipient form. A dedicated mobile/dark-mode recipient-page review and cross-browser testing were not executed. The historical Step 11 follow-ups remain open. No subsequent phase is implemented.
 ## Phase A Step 08 — Role-aware login and session routing
@@ -350,7 +369,7 @@ Verification:
 - Full credentialed browser/database execution remains unverified in this
   turn and must use the existing isolated regression command.
 
-## Phase B Step B1 — Client Requirements Intake
+## Phase B1 — Client Requirements Intake
 
 Implemented a project-scoped Client intake entity with a unique
 `project_id`/`client_user_id` pair and lifecycle `DRAFT → SUBMITTED →
@@ -402,5 +421,3 @@ The existing Step 10 browser scenario still discovers with the complete current
 ESLint, TypeScript, Problems, and the Next.js production build with all 28
 routes. The operator-provided isolated browser result remains 20/20 passed;
 this turn did not rerun the credentialed isolated workflow.
-
-

@@ -1,6 +1,6 @@
 # ARVES project structure
 
-## Final layout
+## Repository layout
 
 ```text
 ARVES/
@@ -49,29 +49,12 @@ configuration remains in `backend/.env` and is loaded by the FastAPI/Alembic
 code from the backend directory. No backend secret is imported into client
 components or exposed through `NEXT_PUBLIC_*` variables.
 
+## Request and data boundaries
+
+The browser calls FastAPI through the [API base resolver](../../src/lib/api-base.ts) and [dashboard client](../../src/app/dashboard/api.ts). Role routing controls presentation. [Authentication dependencies](../../backend/app/core/dependencies.py) and [authorization checks](../../backend/app/core/authorization.py) enforce access on the server, not in the sidebar.
+
+The [API entry point](../../backend/app/main.py) registers endpoints and routers. Keep request schemas, business services and persistence models separate. Project ownership and active Client membership are different access paths; a pending invitation is not membership. Client drafts are not Engineer review records. Uploaded files use configured storage; PostgreSQL holds document metadata. Do not treat a source checkout as a data backup.
+
 ## Development and verification
 
-From the repository root:
-
-```powershell
-npm.cmd install
-npm.cmd run dev
-npm.cmd run lint
-npx.cmd tsc --noEmit
-npm.cmd run build
-```
-
-From `backend/`:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-The isolated regression workflow is run from the repository root:
-
-```powershell
-.\scripts\Run-ArvesIsolatedRegression.ps1 -UseExistingDatabase -WithBrowser
-```
-
-It uses isolated ports and databases; it must not target `arves_db`.
+Use the [root setup guide](../../README.md) for installation, environment configuration and startup. The [migration map](structure-migration-map.md) explains historical paths; it is not a setup script. Use the [isolated regression runner](../../scripts/Run-ArvesIsolatedRegression.ps1) for integration work, never an application database.
