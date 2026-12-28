@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import DashboardOverview from './dashboard-overview';
+import { addRequirementHref } from './requirement-intent';
 import { ApiError, clearSessionAccessToken, dashboardApi } from './api';
 import type { DashboardSummary, UserProfile } from './dashboard-types';
 
@@ -58,6 +59,6 @@ export default function DashboardPage() {
   return <>
     <div className="mb-6"><div className="min-w-0"><h1 className="dashboard-page-title text-3xl sm:text-4xl">{greeting}, {firstName}.</h1><p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">Welcome back. Here&apos;s your project and requirements overview.</p></div></div>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{ label: 'Total projects', value: summary.total_projects, note: `${summary.projects_by_status.active ?? 0} active · ${summary.projects_by_status.completed ?? 0} completed`, icon: 'projects' as const }, { label: 'Active projects', value: summary.projects_by_status.active ?? 0, note: `${summary.projects_by_status.on_hold ?? 0} on hold`, icon: 'active' as const }, { label: 'Total requirements', value: summary.total_requirements, note: `${summary.requirements_by_status.draft ?? 0} drafts · ${summary.requirements_by_status.approved ?? 0} approved`, icon: 'requirements' as const }, { label: 'Unread notifications', value: summary.unread_notifications, note: summary.unread_notifications ? 'Needs your attention' : 'All caught up', icon: 'notifications' as const }].map((stat) => <div className="min-h-[108px] rounded-xl border border-white/[0.08] bg-white/[0.045] p-4 shadow-sm" key={stat.label}><div className="flex items-center justify-between gap-3"><p className="text-xs font-medium text-slate-500">{stat.label}</p><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-300"><KpiIcon kind={stat.icon} /></span></div><div className="mt-2 flex items-end justify-between gap-3"><p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{stat.value}</p><p className="text-right text-[11px] text-slate-500">{stat.note}</p></div></div>)}</div>
-    <DashboardOverview summary={summary} onOpenNotifications={() => router.push('/dashboard/notifications')} onOpenProject={(projectId) => router.push(`/dashboard/projects/${projectId}`)} onOpenProjects={() => router.push('/dashboard/projects')} onCreateProject={() => router.push('/dashboard/projects/new')} onAddRequirement={() => router.push('/dashboard/projects')} onOpenRequirements={() => router.push('/dashboard/requirements')} />
+    <DashboardOverview summary={summary} onOpenNotifications={() => router.push('/dashboard/notifications')} onOpenProject={(projectId) => router.push(`/dashboard/projects/${projectId}`)} onOpenProjects={() => router.push('/dashboard/projects')} onCreateProject={() => router.push('/dashboard/projects/new')} onAddRequirement={() => router.push(addRequirementHref)} />
   </>;
 }
