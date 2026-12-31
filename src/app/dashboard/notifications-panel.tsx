@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiError, dashboardApi } from './api';
 import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
 
 type NotificationItem = { id: string; title: string; message: string; type: string; is_read: boolean; created_at: string; project_id: string | null; related_entity_id: string | null };
-type NotificationsPanelProps = { isOpen: boolean; onClose: () => void; onAuthFailure: () => void; onUnreadCountChange: (count: number) => void; pageMode?: boolean };
+type NotificationsPanelProps = { isOpen: boolean; onClose: () => void; onAuthFailure: () => void; onUnreadCountChange: (count: number) => void; pageMode?: boolean; clientView?: boolean };
 
 function isAuthError(error: unknown) { return error instanceof ApiError && (error.status === 401 || error.status === 403); }
 function notifyNotificationChange() { window.dispatchEvent(new Event('arves-notifications-changed')); }
@@ -24,9 +23,7 @@ function destination(notification: NotificationItem, clientView: boolean) {
 
 function TypeIcon({ type }: { type: string }) { const kind = type.toLowerCase(); const color = kind.includes('delete') ? 'text-red-300 bg-red-400/10' : kind.includes('update') ? 'text-amber-300 bg-amber-400/10' : kind.includes('clarification') ? 'text-violet-300 bg-violet-400/10' : 'text-blue-300 bg-blue-400/10'; return <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${color}`}><svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24"><path d={kind.includes('delete') ? 'M6 7h12M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5M14 11v5' : kind.includes('update') ? 'M4 17.5V20h2.5L18 8.5 15.5 6 4 17.5ZM14.5 7l2.5 2.5' : 'M7 3.5h7l3.5 3.5v13.5H7zM14 3.5V8h3.5M9.5 12h5M9.5 15.5h5'} /></svg></span>; }
 
-export default function NotificationsPanel({ isOpen, onClose, onAuthFailure, onUnreadCountChange, pageMode = false }: NotificationsPanelProps) {
-  const pathname = usePathname();
-  const clientView = pathname.startsWith('/client/');
+export default function NotificationsPanel({ isOpen, onClose, onAuthFailure, onUnreadCountChange, pageMode = false, clientView = false }: NotificationsPanelProps) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');

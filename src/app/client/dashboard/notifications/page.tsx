@@ -5,6 +5,7 @@ import { root } from '../resources';
 function Notifications() {
   return (
     <NotificationsPanel
+      clientView
       isOpen
       pageMode
       onAuthFailure={() => location.replace('/login')}
