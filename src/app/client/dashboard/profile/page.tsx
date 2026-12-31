@@ -1,8 +1,9 @@
 'use client';
+import { withWorkspaceAccess } from '@/components/workspace-access';
 import Link from 'next/link';
 import ProfilePanel from '../../../dashboard/profile-panel';
 import { Resource, root } from '../resources';
-export default function Profile() {
+function Profile() {
   return (
     <>
       <ProfilePanel
@@ -21,3 +22,5 @@ export default function Profile() {
     </>
   );
 }
+
+export default withWorkspaceAccess(Profile);

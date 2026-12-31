@@ -1,4 +1,5 @@
 'use client';
+import { withWorkspaceAccess } from '@/components/workspace-access';
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -18,7 +19,7 @@ function statusLabel(status: string) { return status === 'on_hold' ? 'On hold' :
 function TabIcon({ name }: { name: Section }) { const paths = { overview: <><rect height="16" rx="2" width="17" x="3.5" y="4" /><path d="M8 8h8M8 12h5M8 16h3" /></>, intake: <><path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4" /><path d="M9 12h6M9 16h5" /></>, clarifications: <><path d="M5 5.5h14v10H9l-4 3v-13Z" /><path d="M8 9h8M8 12h5" /></>, activity: <><rect height="16" rx="2" width="17" x="3.5" y="4" /><path d="M8 8h8M8 12h5M8 16h3" /></> }; return <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">{paths[name]}</svg>; }
 function readHash(): Section { const value = window.location.hash.replace('#', '') as Section; return sections.some((section) => section.id === value) ? value : 'overview'; }
 
-export default function Details() {
+function Details() {
   const { projectId } = useParams<{ projectId: string }>();
   return <section className="w-full min-w-0 pb-8"><Resource<Project> path={'/api/client/projects/' + encodeURIComponent(projectId)}>{(project) => <ProjectWorkspace key={project.id} project={project} />}</Resource></section>;
 }
@@ -68,3 +69,5 @@ function ProjectOverview({ projectId }: { projectId: string }) {
   const action = overviewAction(submission, openCount);
   return <section className={`${card} mt-6`}><h2 className="text-xl font-bold text-slate-100">Project overview</h2><dl className="mt-4 grid gap-3 sm:grid-cols-3"><div><dt className="text-xs text-slate-500">Intake status</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{submission ? submission.status.replace('_', ' ').toLowerCase() : 'Not started'}</dd></div><div><dt className="text-xs text-slate-500">Open clarifications</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{openCount ?? 'Unavailable'}</dd></div><div><dt className="text-xs text-slate-500">Next action</dt><dd className="mt-1 text-sm font-semibold text-slate-200">{action ? action[0] : openCount === null ? 'Check clarifications' : submission?.status === 'REVIEWED' ? "You're all caught up." : 'Waiting for review'}</dd></div></dl>{action && <button className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500" onClick={() => { history.pushState(null, '', `#${action[1]}`); window.dispatchEvent(new HashChangeEvent('hashchange')); }} type="button">{action[0]}</button>}</section>;
 }
+
+export default withWorkspaceAccess(Details);
