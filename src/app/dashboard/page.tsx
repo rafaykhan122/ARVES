@@ -1,4 +1,5 @@
 'use client';
+import { withWorkspaceAccess } from '@/components/workspace-access';
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -19,7 +20,7 @@ function KpiIcon({ kind }: { kind: 'projects' | 'active' | 'requirements' | 'not
   return <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" viewBox="0 0 24 24">{paths[kind]}</svg>;
 }
 
-export default function DashboardPage() {
+function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -61,3 +62,5 @@ export default function DashboardPage() {
     <DashboardOverview summary={summary} onOpenNotifications={() => router.push('/dashboard/notifications')} onOpenProject={(projectId) => router.push(`/dashboard/projects/${projectId}`)} onOpenProjects={() => router.push('/dashboard/projects')} onCreateProject={() => router.push('/dashboard/projects/new')} onAddRequirement={() => router.push('/dashboard/projects')} onOpenRequirements={() => router.push('/dashboard/requirements')} />
   </>;
 }
+
+export default withWorkspaceAccess(DashboardPage);

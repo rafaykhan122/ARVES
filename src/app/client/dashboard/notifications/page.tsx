@@ -1,9 +1,11 @@
 'use client';
+import { withWorkspaceAccess } from '@/components/workspace-access';
 import NotificationsPanel from '../../../dashboard/notifications-panel';
 import { root } from '../resources';
-export default function Notifications() {
+function Notifications() {
   return (
     <NotificationsPanel
+      clientView
       isOpen
       pageMode
       onAuthFailure={() => location.replace('/login')}
@@ -12,3 +14,5 @@ export default function Notifications() {
     />
   );
 }
+
+export default withWorkspaceAccess(Notifications);
