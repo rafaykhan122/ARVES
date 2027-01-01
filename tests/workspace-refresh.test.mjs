@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newestFirst, readSummary, retainEqual, submissionCounts } from '../src/app/dashboard/workspace-refresh.ts';
+import { createProjectRefresh, newestFirst, readSummary, retainEqual, submissionCounts } from '../src/app/dashboard/workspace-refresh.ts';
 
 test('reverse the API order including timestamp ties, without mutation or repeat renders', () => {
   const events = [{ id: 'a', created_at: 1 }, { id: 'b', created_at: 1 }, { id: 'c', created_at: 2 }];
@@ -65,4 +65,47 @@ test('exact page boundary and failed later page never publish a partial total', 
   assert.equal(summary.submissions, undefined);
   assert.equal(summary.requirements, 1);
   assert.equal(summary.open, 0);
+});
+
+test('polls coalesce; edits and deletions during any read force a fresh pass', async () => {
+  const reads = [];
+  const published = [];
+  const refresh = createProjectRefresh(() => {
+    const request = Promise.withResolvers();
+    reads.push(request);
+    return request.promise;
+  }, data => published.push(data), assert.fail);
+  const poll = refresh('poll');
+  assert.equal(refresh('poll'), poll);
+  assert.equal(refresh(), poll);
+  assert.equal(reads.length, 1);
+  const edit = refresh('mutation');
+  refresh('mutation');
+  assert.equal(reads.length, 1);
+  reads[0].resolve('before edit');
+  await Promise.resolve();
+  assert.equal(reads.length, 2);
+  const deletion = refresh('mutation');
+  reads[1].resolve('before deletion');
+  await Promise.resolve();
+  assert.equal(reads.length, 3);
+  reads[2].resolve('current');
+  await Promise.all([poll, edit, deletion]);
+  assert.deepEqual(published, ['current']);
+});
+
+test('a failed poll cannot swallow a queued refresh; a failed foreground read can retry', async () => {
+  const errors = [];
+  const published = [];
+  let calls = 0;
+  const refresh = createProjectRefresh(async () => {
+    if (++calls < 3) throw Error('offline');
+    return 'recovered';
+  }, data => published.push(data), (_, background) => errors.push(background));
+  const poll = refresh('poll');
+  await refresh('mutation');
+  await poll;
+  assert.deepEqual(errors, [false]);
+  await refresh('poll');
+  assert.deepEqual(published, ['recovered']);
 });

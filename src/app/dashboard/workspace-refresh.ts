@@ -71,3 +71,40 @@ export async function readSummary(
     ...(open.status === 'fulfilled' && { open: open.value }),
   };
 }
+
+// Polls share the active read. A completed mutation invalidates that read and
+// requires one fresh pass, even if several mutations finish together.
+export function createProjectRefresh<T>(
+  read: () => Promise<T>,
+  publish: (data: T, background: boolean) => void,
+  fail: (error: unknown, background: boolean) => void,
+) {
+  let active: Promise<void> | undefined;
+  let pending = false;
+  let background = false;
+  return function refresh(mode: 'poll' | 'foreground' | 'mutation' = 'foreground') {
+    if (active) {
+      if (mode === 'mutation') pending = true;
+      if (mode !== 'poll') background = false;
+      return active;
+    }
+    background = mode === 'poll';
+    active = (async () => {
+      try {
+        do {
+          pending = false;
+          try {
+            const data = await read();
+            if (!pending) publish(data, background);
+          } catch (error) {
+            if (!pending) fail(error, background);
+          }
+          background = false;
+        } while (pending);
+      } finally {
+        active = undefined;
+      }
+    })();
+    return active;
+  };
+}

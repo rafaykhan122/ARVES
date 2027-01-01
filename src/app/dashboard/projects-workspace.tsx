@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { createProjectRefresh } from './workspace-refresh';
 import ProjectForm from './project-form';
 import { ApiError, clearSessionAccessToken, dashboardApi } from './api';
 import type { Project, ProjectStatus } from './dashboard-types';
@@ -11,6 +12,7 @@ function statusLabel(status: ProjectStatus) { return status === 'on_hold' ? 'On 
 function formatDate(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Date unavailable' : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(date); }
 function isAuthError(error: unknown) { return error instanceof ApiError && (error.status === 401 || error.status === 403); }
 function statusClasses(status: ProjectStatus) { return status === 'completed' ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300' : status === 'on_hold' ? 'border-amber-400/20 bg-amber-400/10 text-amber-300' : 'border-blue-400/20 bg-blue-400/10 text-blue-300'; }
+function projectsEqual(left: Project[], right: Project[]) { return left.length === right.length && left.every((project, index) => { const next = right[index]; return next?.id === project.id && next.name === project.name && next.description === project.description && next.status === project.status && next.created_at === project.created_at && next.updated_at === project.updated_at; }); }
 
 type IconName = 'folder' | 'search' | 'filter' | 'calendar' | 'pencil' | 'trash' | 'close';
 function Icon({ name }: { name: IconName }) {
@@ -38,13 +40,13 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
   const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [deletingId, setDeletingId] = useState('');
-
-  const loadProjects = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const owned = await dashboardApi<Project[]>('/api/projects/');
-      setProjects(owned);
+  const loadProjects = useMemo(() => createProjectRefresh(
+    () => dashboardApi<Project[]>('/api/projects/'),
+    (owned, background) => {
+      setProjects((current) => projectsEqual(current, owned) ? current : owned);
+      setError('');
+      setLoading(false);
+      if (background) return;
       const url = new URL(window.location.href);
       const editId = url.searchParams.get('edit');
       if (editId) {
@@ -52,33 +54,36 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
         if (target) { setSelected(target); setEditing(true); }
         else setActionError('Project unavailable for editing.');
         url.searchParams.delete('edit');
-        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
       }
-    }
-    catch (requestError) { if (isAuthError(requestError)) { clearSessionAccessToken(); router.replace('/login'); } else setError('Projects could not be loaded.'); }
-    finally { setLoading(false); }
-  }, [router]);
+    },
+    (requestError, background) => {
+      if (isAuthError(requestError)) { clearSessionAccessToken(); router.replace('/login'); }
+      else if (!background) setError('Projects could not be loaded.');
+      if (!background) setLoading(false);
+    },
+  ), [router]);
 
   useEffect(() => {
     if (createOnly) return;
     const timer = window.setTimeout(() => { void loadProjects(); }, 0);
     return () => window.clearTimeout(timer);
   }, [createOnly, loadProjects]);
-  useCollaborationPolling(() => loadProjects(), { enabled: !createOnly, dependencyKey: String(createOnly), intervalMs: 8000 });
+  useCollaborationPolling(() => loadProjects('poll'), { enabled: !createOnly, dependencyKey: String(createOnly), intervalMs: 8000 });
 
   async function saveProject(value: { name: string; description: string | null; status: ProjectStatus }) {
     setActionError('');
     setSuccessMessage('');
     await dashboardApi<Project>(selected ? `/api/projects/${selected.id}` : '/api/projects/', { method: selected ? 'PUT' : 'POST', body: value });
     if (createOnly) setSuccessMessage('Project created successfully. You can create another project below.');
-    else { setSelected(null); setEditing(false); await loadProjects(); }
+    else { setSelected(null); setEditing(false); await loadProjects('mutation'); }
   }
 
   async function deleteProject(project: Project) {
     if (!window.confirm(`Delete project "${project.name}"? This action cannot be undone.`)) return;
     setActionError('');
     setDeletingId(project.id);
-    try { await dashboardApi(`/api/projects/${project.id}`, { method: 'DELETE' }); await loadProjects(); }
+    try { await dashboardApi(`/api/projects/${project.id}`, { method: 'DELETE' }); await loadProjects('mutation'); }
     catch (requestError) { if (isAuthError(requestError)) { clearSessionAccessToken(); router.replace('/login'); } else setActionError('This project could not be deleted. Please try again.'); }
     finally { setDeletingId(''); }
   }
@@ -99,7 +104,7 @@ export default function ProjectsWorkspace({ createOnly = false }: { createOnly?:
     {loading && <div className="mt-5 grid gap-3 lg:grid-cols-2"><div className="h-32 animate-pulse rounded-xl bg-white/[0.06]" /><div className="h-32 animate-pulse rounded-xl bg-white/[0.06]" /></div>}
     {!loading && error && <div className="mt-5 rounded-xl border border-red-400/20 bg-red-400/[0.08] p-4 text-sm text-red-300" role="alert">{error}<button className="ml-3 font-semibold underline" onClick={() => void loadProjects()} type="button">Try again</button></div>}
     {!loading && !error && !visible.length && <div className="mt-5 rounded-xl border border-dashed border-white/[0.12] p-8 text-center text-sm text-slate-500">{hasFilter ? 'No matching projects yet.' : 'No projects yet. Create your first project from the sidebar to get started.'}</div>}
-    {!loading && !error && visible.length > 0 && <div className="mt-5 grid min-w-0 items-stretch gap-3 lg:grid-cols-2">{visible.map((project) => <article className="flex min-w-0 h-full flex-col rounded-xl border border-white/[0.08] bg-white/[0.045] p-4 shadow-sm transition hover:border-blue-400/25" key={project.id}><div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100" title={project.name}><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-300"><Icon name="folder" /></span><span className="truncate">{project.name}</span></h2><p className="mt-1.5 line-clamp-2 break-words text-sm leading-5 text-slate-600 dark:text-slate-400">{project.description || 'No description added yet.'}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${statusClasses(project.status)}`}>{statusLabel(project.status)}</span></div><div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.08] pt-3"><p className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400"><Icon name="calendar" />Created {formatDate(project.created_at)}</p><div className="flex shrink-0 items-center gap-1"><button aria-label={`Open ${project.name}`} className="rounded-md px-2 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-400/10 hover:text-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={() => router.push(`/dashboard/projects/${project.id}`)} title="Open project" type="button">Open Project</button><button aria-label={`Edit ${project.name}`} className="rounded-md p-1.5 text-slate-500 hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={() => { setSelected(project); setEditing(true); }} title="Edit project" type="button"><Icon name="pencil" /></button><button aria-label={`Delete ${project.name}`} className="rounded-md p-1.5 text-slate-500 hover:bg-red-400/10 hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400 disabled:cursor-not-allowed disabled:opacity-50" disabled={deletingId === project.id} onClick={() => void deleteProject(project)} title="Delete project" type="button"><Icon name="trash" /></button></div></div></article>)}</div>}
+    {!loading && visible.length > 0 && <div className="mt-5 grid min-w-0 items-stretch gap-3 lg:grid-cols-2">{visible.map((project) => <article className="flex min-w-0 h-full flex-col rounded-xl border border-white/[0.08] bg-white/[0.045] p-4 shadow-sm transition hover:border-blue-400/25" key={project.id}><div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100" title={project.name}><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-300"><Icon name="folder" /></span><span className="truncate">{project.name}</span></h2><p className="mt-1.5 line-clamp-2 break-words text-sm leading-5 text-slate-600 dark:text-slate-400">{project.description || 'No description added yet.'}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${statusClasses(project.status)}`}>{statusLabel(project.status)}</span></div><div className="mt-auto flex items-center justify-between gap-3 border-t border-white/[0.08] pt-3"><p className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400"><Icon name="calendar" />Created {formatDate(project.created_at)}</p><div className="flex shrink-0 items-center gap-1"><button aria-label={`Open ${project.name}`} className="rounded-md px-2 py-1.5 text-xs font-semibold text-blue-300 hover:bg-blue-400/10 hover:text-blue-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={() => router.push(`/dashboard/projects/${project.id}`)} title="Open project" type="button">Open Project</button><button aria-label={`Edit ${project.name}`} className="rounded-md p-1.5 text-slate-500 hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={() => { setSelected(project); setEditing(true); }} title="Edit project" type="button"><Icon name="pencil" /></button><button aria-label={`Delete ${project.name}`} className="rounded-md p-1.5 text-slate-500 hover:bg-red-400/10 hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400 disabled:cursor-not-allowed disabled:opacity-50" disabled={deletingId === project.id} onClick={() => void deleteProject(project)} title="Delete project" type="button"><Icon name="trash" /></button></div></div></article>)}</div>}
     {selected && editing && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"><section aria-modal="true" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-white/[0.1] bg-[#0b1729] p-5 shadow-2xl sm:p-6" role="dialog"><div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-300">Edit project</p><h2 className="mt-2 break-words text-xl font-bold text-white">{selected.name}</h2></div><button aria-label="Close edit project dialog" className="rounded-lg p-2 text-slate-400 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400" onClick={() => { setSelected(null); setEditing(false); }} title="Close" type="button"><Icon name="close" /></button></div><div className="mt-6"><ProjectForm initial={selected} submitLabel="Save changes" onCancel={() => { setSelected(null); setEditing(false); }} onSubmit={saveProject} /></div></section></div>}
   </div>;
 }
