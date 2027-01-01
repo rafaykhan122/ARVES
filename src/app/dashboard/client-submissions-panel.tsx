@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { retainEqual } from './workspace-refresh';
 import { ApiError, dashboardApi } from './api';
 import ClientClarificationsPanel from './client-clarifications-panel';
 import { useCollaborationPolling } from '@/lib/use-collaboration-polling';
@@ -29,7 +30,7 @@ export default function ClientSubmissionsPanel({ projectId }: { projectId: strin
 
   const load = useCallback(async (background = false) => {
     if (!background) setLoading(true); setError('');
-    try { const params = new URLSearchParams({ page_size: '100', sort }); if (search.trim()) params.set('search', search.trim()); if (filter) params.set('status', filter); const data = await dashboardApi<Submission[]>(`/api/projects/${projectId}/client-submissions/?${params.toString()}`); const visible = data.filter(item => item.status !== 'DRAFT'); setItems(visible); setSelected((current) => current ? visible.find((item) => item.id === current.id) || null : null); }
+    try { const params = new URLSearchParams({ page_size: '100', sort }); if (search.trim()) params.set('search', search.trim()); if (filter) params.set('status', filter); const data = await dashboardApi<Submission[]>(`/api/projects/${projectId}/client-submissions/?${params.toString()}`); const visible = data.filter(item => item.status !== 'DRAFT'); setItems(current => retainEqual(current, visible)); setSelected(current => current ? retainEqual(current, visible.find(item => item.id === current.id) ?? null) : null); }
     catch (requestError: unknown) { setError(requestError instanceof ApiError ? requestError.message : 'Client submissions could not be loaded.'); }
     finally { if (!background) setLoading(false); }
   }, [filter, projectId, search, sort]);
@@ -39,7 +40,7 @@ export default function ClientSubmissionsPanel({ projectId }: { projectId: strin
   async function changeStatus(status: 'UNDER_REVIEW' | 'REVIEWED') {
     if (!selected) return;
     setBusy(true); setError('');
-    try { const updated = await dashboardApi<Submission>(`/api/projects/${projectId}/client-submissions/${selected.id}/status`, { method: 'PATCH', body: { status } }); setItems((current) => current.map((item) => item.id === updated.id ? updated : item)); setSelected(updated); }
+    try { const updated = await dashboardApi<Submission>(`/api/projects/${projectId}/client-submissions/${selected.id}/status`, { method: 'PATCH', body: { status } }); setItems(current => retainEqual(current, current.map((item) => item.id === updated.id ? updated : item))); setSelected(current => retainEqual(current, updated)); }
     catch (requestError: unknown) { setError(requestError instanceof ApiError ? requestError.message : 'Review status could not be updated.'); }
     finally { setBusy(false); }
   }
@@ -47,7 +48,7 @@ export default function ClientSubmissionsPanel({ projectId }: { projectId: strin
   async function openSubmission(item: Submission) {
     if (item.status === 'DRAFT') return;
     setBusy(true); setError('');
-    try { const opened = await dashboardApi<Submission>(`/api/projects/${projectId}/client-submissions/${item.id}/open`, { method: 'POST' }); setItems((current) => current.map((entry) => entry.id === opened.id ? opened : entry)); setSelected(opened); }
+    try { const opened = await dashboardApi<Submission>(`/api/projects/${projectId}/client-submissions/${item.id}/open`, { method: 'POST' }); setItems(current => retainEqual(current, current.map((entry) => entry.id === opened.id ? opened : entry))); setSelected(current => retainEqual(current, opened)); }
     catch (requestError: unknown) { setError(requestError instanceof ApiError ? requestError.message : 'Client submission could not be opened for review.'); }
     finally { setBusy(false); }
   }
